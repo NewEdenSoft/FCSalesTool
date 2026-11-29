@@ -40,6 +40,15 @@ export interface ComparisonRow {
 
 export interface SubscriptionPlan {
   rows: ComparisonRow[]
+  /** The latest store check of every store, whether or not the plan buys from it. */
+  storeChecks: StoreCheck[]
+}
+
+/** When a store's prices were last confirmed. */
+export interface StoreCheck {
+  store: Store
+  /** `null`: never checked. */
+  checkedAt: string | null
 }
 
 /**

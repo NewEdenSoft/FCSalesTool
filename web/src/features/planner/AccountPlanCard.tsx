@@ -1,9 +1,8 @@
 import { useId } from 'react'
-import type { AccountPlan, PlanPurchase, Store } from '../../api/planner'
+import type { AccountPlan, PlanPurchase } from '../../api/planner'
 import { num, panel } from '../../components/ui'
 import { formatMoney } from '../../lib/format'
-
-const STORE_NAMES: Record<Store, string> = { AccountStore: 'Account store', NewEdenStore: 'New Eden Store' }
+import { STORE_NAMES } from './storeNames'
 
 /** DESIGN.md §3 Account plan card: one account's shopping list. */
 export function AccountPlanCard({ account }: { account: AccountPlan }) {

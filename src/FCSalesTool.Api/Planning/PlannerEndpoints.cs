@@ -33,9 +33,13 @@ public static class PlannerEndpoints
         var products = await db.Products.AsNoTracking().AsSplitQuery().ToListAsync(ct);
         var sales = await db.Sales.AsNoTracking().AsSplitQuery().Where(Sale.ActiveAt(now)).ToListAsync(ct);
 
-        return SubscriptionPlanner.Compare(inputs, products, sales, now) is { } comparison
-            ? TypedResults.Ok(SubscriptionPlanResponse.From(comparison))
-            : NeedNotCovered(inputs);
+        if (SubscriptionPlanner.Compare(inputs, products, sales, now) is not { } comparison)
+        {
+            return NeedNotCovered(inputs);
+        }
+
+        var latestChecks = await db.StoreChecks.LatestPerStoreAsync(ct);
+        return TypedResults.Ok(SubscriptionPlanResponse.From(comparison, latestChecks));
     }
 
     private static ProblemHttpResult NeedNotCovered(PlannerInputs inputs) => TypedResults.Problem(

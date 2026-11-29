@@ -29,6 +29,10 @@ const twoAccounts: SubscriptionPlan = {
       })),
     },
   ],
+  storeChecks: [
+    { store: 'AccountStore', checkedAt: '2026-06-14T18:30:00+00:00' },
+    { store: 'NewEdenStore', checkedAt: '2026-06-10T05:00:00+00:00' },
+  ],
 }
 
 const comparison = () => screen.findByRole('region', { name: 'Price comparison' })
@@ -133,7 +137,7 @@ describe('subscription planner page', () => {
     expect(await comparison()).toHaveTextContent('$391.94')
     expect(screen.getByRole('article', { name: 'Account 1' })).toBeInTheDocument()
 
-    await act(async () => answer({ body: { rows: [{ ...twoAccounts.rows[0], total: usd(587.91) }] } }))
+    await act(async () => answer({ body: { ...twoAccounts, rows: [{ ...twoAccounts.rows[0], total: usd(587.91) }] } }))
     await waitFor(async () => expect(await comparison()).toHaveTextContent('$587.91'))
     expect(screen.queryByText('Updating…')).not.toBeInTheDocument()
   })
@@ -274,12 +278,51 @@ describe('subscription planner page', () => {
   it('shows the days an account gets beyond what it needs', async () => {
     const [row] = twoAccounts.rows
     const accounts = [{ ...row.accounts[0], extraDays: 60 }]
-    mockApi({ [PLAN]: { body: { rows: [{ ...row, accounts }] } } })
+    mockApi({ [PLAN]: { body: { ...twoAccounts, rows: [{ ...row, accounts }] } } })
     renderApp('/planner/subscription')
 
     expect(await screen.findByRole('article', { name: 'Account 1' })).toHaveTextContent(
       '60 extra days of Omega beyond what you need.',
     )
+  })
+
+  it('says when the store the plan buys from was last checked', async () => {
+    mockApi({ [PLAN]: { body: twoAccounts } })
+    renderApp('/planner/subscription')
+
+    const checks = await screen.findByRole('list', { name: 'Store checks' })
+    // The plan buys nothing in the New Eden Store, so none of its prices were used.
+    expect(within(checks).getAllByRole('listitem')).toHaveLength(1)
+    expect(checks).toHaveTextContent('Account store prices last checked 14 Jun 2026, 18:30 UTC')
+  })
+
+  it('says that a store the plan buys from has not been checked yet', async () => {
+    const storeChecks: SubscriptionPlan['storeChecks'] = [
+      { store: 'AccountStore', checkedAt: null },
+      { store: 'NewEdenStore', checkedAt: '2026-06-10T05:00:00+00:00' },
+    ]
+    mockApi({ [PLAN]: { body: { ...twoAccounts, storeChecks } } })
+    renderApp('/planner/subscription')
+
+    const checks = await screen.findByRole('list', { name: 'Store checks' })
+    expect(within(checks).getByRole('listitem')).toHaveTextContent('Account store prices not checked yet')
+    expect(checks).not.toHaveTextContent('last checked')
+  })
+
+  it('says when each store was checked for a plan that buys from both', async () => {
+    const [row] = twoAccounts.rows
+    const [first, second] = row.accounts
+    const accounts: SubscriptionPlan['rows'][number]['accounts'] = [
+      first,
+      { ...second, purchases: [{ ...second.purchases[0], store: 'NewEdenStore' }] },
+    ]
+    mockApi({ [PLAN]: { body: { ...twoAccounts, rows: [{ ...row, accounts }] } } })
+    renderApp('/planner/subscription')
+
+    const checks = await screen.findByRole('list', { name: 'Store checks' })
+    const [accountStore, newEdenStore] = within(checks).getAllByRole('listitem')
+    expect(accountStore).toHaveTextContent('Account store prices last checked 14 Jun 2026, 18:30 UTC')
+    expect(newEdenStore).toHaveTextContent('New Eden Store prices last checked 10 Jun 2026, 05:00 UTC')
   })
 
   it('plans for the default inputs and shows what covering the accounts costs now', async () => {

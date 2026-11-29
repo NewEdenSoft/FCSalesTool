@@ -57,7 +57,18 @@ export function formatEndsAt(endsAt: string | Date | null): string {
   if (endsAt == null) return 'Always available'
   const date = typeof endsAt === 'string' ? new Date(endsAt) : endsAt
   if (Number.isNaN(date.getTime())) return MISSING
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${utcTime(date)}`
+}
+
+/** A moment that may be years old, in UTC and with its year: `26 Nov 2025, 23:59 UTC`. */
+export function formatDateTime(moment: string): string {
+  const date = new Date(moment)
+  if (Number.isNaN(date.getTime())) return MISSING
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${utcTime(date)}`
+}
+
+function utcTime(date: Date): string {
   const hh = String(date.getUTCHours()).padStart(2, '0')
   const mm = String(date.getUTCMinutes()).padStart(2, '0')
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${hh}:${mm} UTC`
+  return `${hh}:${mm} UTC`
 }
