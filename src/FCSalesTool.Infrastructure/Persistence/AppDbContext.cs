@@ -1,4 +1,5 @@
 using FCSalesTool.Domain.Accounts;
+using FCSalesTool.Domain.Pricing;
 using FCSalesTool.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -7,13 +8,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FCSalesTool.Infrastructure.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+// Not sealed: persistence tests derive from it to check how value types map on any entity.
+public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<LinkedCharacter> LinkedCharacters => Set<LinkedCharacter>();
 
     /// <summary>ASP.NET Core data protection keys (auth cookies, email tokens) survive restarts.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        // Every Money property, on any entity, becomes the columns <Property>_Amount and <Property>_Currency.
+        // Amounts get no precision, so PostgreSQL stores them unrounded (numeric).
+        configurationBuilder.ComplexProperties<Money>();
+
+        // The code ("EUR"), not the enum number, so adding or reordering currencies can't change stored data.
+        configurationBuilder.Properties<Currency>().HaveConversion<string>().HaveMaxLength(3);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -62,6 +62,10 @@ CCP currently charges the same amount regardless of currency (e.g. 14.95 USD = 1
 - The admin entry form takes one amount and **pre-fills it for both currencies**; either can be overridden.
 - Users choose their currency in settings; planners and comparisons use only prices in that currency.
 - `Currency` is an enum/lookup (`EUR`, `USD`), so adding one later is trivial.
+- **Rounding:** store full precision, round only for display.
+  - Arithmetic, comparisons, the database (`numeric`, no fixed scale) and API responses all use the unrounded amount.
+  - The UI rounds to 2 decimals, half away from zero, as the last step.
+  - Totals and differences are computed from unrounded amounts, so a displayed total can differ by 0.01 from the sum of the displayed parts.
 - **New Eden Store** prices are in PLEX, not in a currency. How a PLEX price is represented (a `PLEX` value of `Currency`, or a separate amount type) is decided in #18.
 
 ---

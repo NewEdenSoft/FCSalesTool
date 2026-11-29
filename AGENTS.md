@@ -100,7 +100,7 @@ CI (`.github/workflows/ci.yml`) runs the same checks on every PR and on `main` (
 - API endpoints live under `MapGroup("/api")`, use `TypedResults`, and return DTOs (never EF entities). Errors use `ProblemDetails`.
 - Use `TimeProvider` for "now" — no `DateTime.UtcNow` in Domain/Application.
 - Planners and prediction are pure services in Application; most tests go there.
-- `Money(decimal Amount, Currency Currency)` for all prices; mixing currencies throws.
+- `Money(decimal Amount, Currency Currency)` for all prices; mixing currencies in arithmetic or ordering throws. Never round it outside display (PLAN.md §2.2). `AppDbContext` maps any `Money` or `Money?` property, so entities need no mapping of their own.
 - Auth: ASP.NET Core Identity with local accounts (`AppUser`, `LinkedCharacter` in Infrastructure); EVE SSO only identifies a character — never store EVE tokens. See PLAN.md §7.1.
 - State-changing requests need the `X-Requested-With` header (CSRF); the web client's `api()` in `src/api/client.ts` adds it.
 - API tests use `ApiFactory` (in-memory SQLite, captured email). Simulate EVE SSO with `EveSsoSimulator.CompleteAsync`.
