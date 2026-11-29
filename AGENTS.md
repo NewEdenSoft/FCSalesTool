@@ -2,6 +2,8 @@
 
 Guidance for AI coding agents (and humans) working in this repo. The product plan is in [docs/PLAN.md](docs/PLAN.md); the workflow (branches, commits, PRs, releases) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Domain language** is in [GLOSSARY.md](GLOSSARY.md): use its terms in code, UI copy and issues, and avoid the words it lists under _Avoid_. Decisions that are hard to reverse are in [docs/adr/](docs/adr/); read them before changing the domain model or the planners.
+
 ## Layout
 
 ```

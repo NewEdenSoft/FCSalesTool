@@ -113,7 +113,7 @@ External links (to the EVE Store) are `<a>` styled as buttons, with `target="_bl
 ### Segmented control (filters)
 - Container: `--ow-surface`, 1 px border, radius 10, padding 4, gap 4, `role="group"` + `aria-label`.
 - Options: `<button aria-pressed>`, min-height 40, padding 0 14, radius 7, 14 px 500. Off: transparent, muted text. On: amber bg, dark text.
-- Wraps on small screens. Used for: Pay with (Cash / PLEX / ISK), Length (All / 1 / 3 / 6 / 12 / 24 mo).
+- Wraps on small screens. Used for: Pay with (Cash / PLEX; ISK from v0.4), Length (All / 1 / 3 / 6 / 12 / 24 mo).
 - Filter state is mirrored in the URL query (`?pay=cash&months=12`) so views can be shared.
 
 ### Panel / card
@@ -121,20 +121,22 @@ External links (to the EVE Store) are `<a>` styled as buttons, with `target="_bl
 - **Highlight card** (best deal, calculator result): border `--ow-accent` instead of `--ow-border`, padding 28. Only one per screen.
 - **Step card** (how-it-works): eyebrow number `01` in amber mono, h4 title, muted body.
 
-### Best-deal card
-Order: eyebrow "Best value now" (amber) + end date (muted, right) → offer name (h3 26 px) → `num-xl` effective price in amber + "per month" muted → comparison line ("vs $19.99 paying month by month") → divider → 2-col facts (You pay / Bonus in cyan) → full-width primary CTA "Open in EVE Store".
-- **Empty state** (no live offer recorded): regular panel, not highlight (nothing is "best"), muted eyebrow "Best value now", h3 "No live offers recorded yet", one muted sentence on what will appear. No price, no CTA.
+### Best unit cost card
+The home page's highlight card. A 24-month offer always has the lowest cost per month, so the card shows the best current **unit cost** for each kind of content against its price history, not one "best deal".
+Order: eyebrow "Best prices now" (amber) → three rows, one each for Omega (per month), PLEX (per 100) and skill points (per 100k), separated by top borders. Each row: label (muted) → `num-lg` unit cost (the row with the deepest drop below its typical price is amber; at most one) → the offer it comes from + end date (muted) → a price-history line, e.g. "lowest in 24 months · typical $3.60". PLEX figures are cyan. Each row links to the offer's source with "Open in EVE Store" (ghost button).
+- State facts only ("lowest in 24 months", "−25% vs list price"). Never "buy now", "wait" or "not a real sale".
+- A row with no offer recorded shows `—` and "No offer recorded". If no row has data: regular panel, not highlight, muted eyebrow, h3 "No live offers recorded yet", one muted sentence on what will appear.
 
 ### Deals table
 - Wrapper: panel styling with `overflow-x: auto`; inner min-width 980 px so it scrolls rather than squashes on phones. Use a real `<table>` in production (the mock uses grid).
-- Columns: Offer · Where · Length · Price · Bonus · Real $/mo (or PLEX/mo, ISK/mo) · Saving · Ends · action.
+- Columns: Offer · Where · Length · Price · Bonus · Real $/mo (or PLEX/mo, ISK/mo) · vs list · Ends · action.
 - Header: eyebrow style, muted, 12/20 padding, bottom border.
 - Rows: 16/20 padding, bottom border, vertically centered. Numbers in mono. Bonus in cyan. Hover: `--ow-surface-raised`.
-- Best row (lowest effective price in current filter): `--ow-surface-highlight` bg, amber inset bar, effective price amber 600, "Best value" tag.
+- Best row (lowest cost per month in current filter): `--ow-surface-highlight` bg, amber inset bar, cost per month amber 600, "Best value" tag.
 - Tags under the offer name: **Best value** (amber fill, dark text) and **Limited time** (cyan text, `--ow-plex-border` outline). 11 px mono uppercase, radius 4.
 - Empty state: centered muted sentence in the table body ("No offers at this length for this payment method.").
 - Footnote under the table (caption, muted) explains the formula for the current pay mode.
-- Phone (< 768 px) alternative allowed: render each row as a stacked card (name + tags, then effective price large, then a 2-col grid of the other fields).
+- Phone (< 768 px) alternative allowed: render each row as a stacked card (name + tags, then cost per month large, then a 2-col grid of the other fields).
 
 ### Stat
 Mono `num-lg` value above a 13 px muted label. Used in a wrapping row with gap 24. With no data the value is `—`.
@@ -198,10 +200,14 @@ New pages should be composed from these templates before inventing new layouts.
 
 ## 5. Data & content rules
 
-- **Effective price per month** = `(price − value of bonus PLEX) ÷ months`. The bonus value is CCP's own stated saving for that bundle, not a market estimate. This is the default sort key.
-- **Saving %** = `1 − effective / baseline`, baseline = 1-month list price in cash mode, 500 PLEX/month in PLEX mode. Show `—` for the baseline itself.
-- **Pay modes:** Cash (EVE Store, real money), PLEX (New Eden Store, in game), ISK (PLEX cost × live PLEX market price). Column header and footnote change with the mode.
-- Every offer record needs: `id, name, source, sourceUrl, months, price, currency, bonusPlex, bonusValue, startsAt, endsAt (null = ongoing), lastCheckedAt`. Hide offers past `endsAt` automatically.
+Terms follow [GLOSSARY.md](../GLOSSARY.md).
+
+- **Cost per month** = `(price − bundle PLEX × PLEX list price per PLEX) ÷ months`. Bundle PLEX is valued at the normal account-store price of PLEX, not CCP's stated saving and not today's sale price. This is the default sort key.
+- **Discount vs list price** = `1 − price / list price`. Show `—` when the product has no list price (sale-only bundles) and for list-price offers themselves.
+- **Price history**: show the lowest and typical unit cost over the last 24 months next to current figures. Facts only; the site never advises buying or waiting.
+- **Pay modes:** Cash (Account store, real money) and PLEX (New Eden Store, in game). ISK (PLEX cost × live PLEX market price) is added in v0.4, when market prices are polled. Column header and footnote change with the mode.
+- No affiliate links, creator codes or retailer discounts: links go to CCP's own store.
+- An offer is derived from list prices and sales (ADR 0001). The API's offer record has: `id, name, store, sourceUrl, months, price, currency, listPrice (null = sale only), bonusPlex, startsAt, endsAt (null = ongoing or not yet known), lastCheckedAt (latest store check)`. Hide offers past `endsAt` automatically.
 - Dates: "26 Nov, 23:59 UTC" style in tables; always state UTC for end times. Show "Always available" for ongoing offers.
 - Money: currency symbol + 2 decimals (`$8.58`). PLEX: thousands separator + " PLEX" (`1,500 PLEX`). ISK: abbreviated with unit (`2.1B ISK`).
 - Missing values render as `—`. Never show placeholder text like `[live ISK]` in production.
