@@ -121,3 +121,16 @@ All UI follows `design/DESIGN.md`. Read it before building or changing any scree
 - Build new screens from the page templates in DESIGN.md §4 and the components in §3.
 - `design/components.html` is the visual reference for component markup.
 - If a feature needs a component that isn't in the spec, design it from the existing tokens and add it to DESIGN.md in the same change.
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for `NewEdenSoft/FCSalesTool`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
