@@ -1,6 +1,6 @@
 namespace FCSalesTool.Domain.Catalogue;
 
-/// <summary>One part of what a <see cref="Product"/> contains.</summary>
+/// <summary>One part of what a <see cref="Product"/> contains, or of what a sale adds to it.</summary>
 public sealed class ProductContent
 {
     private ProductContent(ContentType contentType, int quantity, int? attributeBonus = null, int? durationHours = null)

@@ -145,6 +145,138 @@ namespace FCSalesTool.Infrastructure.Persistence.Migrations
                     b.ToTable("UserSettings");
                 });
 
+            modelBuilder.Entity("FCSalesTool.Domain.Sales.EventTag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int?>("TypicalMonth")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("EventTags");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("46a0f0bb-0d0f-4a53-9c39-5d1f3f6f8a01"),
+                            Name = "Black Friday",
+                            TypicalMonth = 11
+                        },
+                        new
+                        {
+                            Id = new Guid("46a0f0bb-0d0f-4a53-9c39-5d1f3f6f8a02"),
+                            Name = "Christmas",
+                            TypicalMonth = 12
+                        },
+                        new
+                        {
+                            Id = new Guid("46a0f0bb-0d0f-4a53-9c39-5d1f3f6f8a03"),
+                            Name = "Anniversary",
+                            TypicalMonth = 5
+                        },
+                        new
+                        {
+                            Id = new Guid("46a0f0bb-0d0f-4a53-9c39-5d1f3f6f8a04"),
+                            Name = "Summer",
+                            TypicalMonth = 7
+                        },
+                        new
+                        {
+                            Id = new Guid("46a0f0bb-0d0f-4a53-9c39-5d1f3f6f8a05"),
+                            Name = "Fanfest"
+                        },
+                        new
+                        {
+                            Id = new Guid("46a0f0bb-0d0f-4a53-9c39-5d1f3f6f8a06"),
+                            Name = "Other"
+                        });
+                });
+
+            modelBuilder.Entity("FCSalesTool.Domain.Sales.Sale", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EndIsApproximate")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EventTagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<bool>("StartIsApproximate")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventTagId");
+
+                    b.HasIndex("StartsAt", "EndsAt");
+
+                    b.ToTable("Sales");
+                });
+
+            modelBuilder.Entity("FCSalesTool.Domain.Sales.SaleItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SaleId")
+                        .HasColumnType("uuid");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "FCSalesTool.Domain.Sales.SaleItem.Price#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("numeric");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(4)
+                                .HasColumnType("character varying(4)");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SaleId");
+
+                    b.ToTable("SaleItems");
+                });
+
             modelBuilder.Entity("FCSalesTool.Infrastructure.Identity.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -467,6 +599,65 @@ namespace FCSalesTool.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FCSalesTool.Domain.Sales.Sale", b =>
+                {
+                    b.HasOne("FCSalesTool.Domain.Sales.EventTag", null)
+                        .WithMany()
+                        .HasForeignKey("EventTagId");
+                });
+
+            modelBuilder.Entity("FCSalesTool.Domain.Sales.SaleItem", b =>
+                {
+                    b.HasOne("FCSalesTool.Domain.Catalogue.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FCSalesTool.Domain.Sales.Sale", null)
+                        .WithMany("Items")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("FCSalesTool.Domain.Catalogue.ProductContent", "BonusContents", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<int?>("AttributeBonus")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)");
+
+                            b1.Property<int?>("DurationHours")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Quantity")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("SaleItemId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("SaleItemId");
+
+                            b1.ToTable("SaleItemBonusContents", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SaleItemId");
+                        });
+
+                    b.Navigation("BonusContents");
+                });
+
             modelBuilder.Entity("FCSalesTool.Infrastructure.Identity.LinkedCharacter", b =>
                 {
                     b.HasOne("FCSalesTool.Infrastructure.Identity.AppUser", "User")
@@ -532,6 +723,11 @@ namespace FCSalesTool.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FCSalesTool.Domain.Catalogue.Product", b =>
                 {
                     b.Navigation("ListPrices");
+                });
+
+            modelBuilder.Entity("FCSalesTool.Domain.Sales.Sale", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("FCSalesTool.Infrastructure.Identity.AppUser", b =>
