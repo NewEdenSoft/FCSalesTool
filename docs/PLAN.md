@@ -166,11 +166,13 @@ The planner answers "what would covering N accounts for M months cost at today's
 
 ### 5.1 Inputs (from user settings, editable on the page)
 
-- Number of accounts
-- Months of Omega per account (the same for every account)
+- Number of accounts (1–50)
+- Months of Omega per account (1–36 whole months, the same for every account)
 - Currency
 - PLEX already on hand
 - Optional maximum one-time spend (budget mode, after v0.2)
+
+Inputs outside these bounds are rejected with `ProblemDetails`. A month is 30 days: `requiredDays = months × 30`.
 
 ### 5.2 Comparison (the main result)
 
@@ -197,17 +199,17 @@ Each figure is the cheapest combination of **Purchase routes** at that set of pr
 
 **Constraints**
 
-- Coverage, per account: `Σ_o days_o · x[o,a] + Σ_n days_n · z[n,a] ≥ requiredDays`
+- Coverage, per account: `Σ_o days_o · x[o,a] + Σ_n days_n · z[n,a] ≥ requiredDays`. Overshoot is allowed (a 24-month product may cover a 20-month need if it is cheaper) and shown as extra days on that account's shopping list.
 - PLEX balance: `plexOnHand + Σ_o plex_o · (Σ_a x[o,a] + y[o]) ≥ Σ_n p_n · Σ_a z[n,a]`
 - Purchase limits: `Σ_a x[o,a] + y[o] ≤ limit_o · accountCount` where a limit per account applies
 - Budget (budget mode only): `Σ c_o · (Σ_a x[o,a] + y[o]) ≤ maxSpend`
 
 **Objective**
 
-- Minimise total cost; deterministic tie-breaking.
-- Budget mode: maximise covered account-days, tie-break on lower cost.
+- Minimise total cost. Ties are broken, in order, by least leftover PLEX, then fewest purchases, then a stable order by product slug.
+- Budget mode: maximise covered account-days, with each account's coverage capped at `requiredDays` (a partly covered account counts; overshoot earns nothing). Ties are broken by lower cost, then the order above.
 
-The solver (exhaustive search or OR-Tools CP-SAT) is decided in #39.
+**Solver**: a hand-written exact solver in Application (ADR 0004). Because every account needs the same days, it lists the non-dominated coverage patterns for one account, chooses how many accounts use each by dynamic programming over accounts, PLEX balance and purchase-limited items, and covers any PLEX shortfall with the cheapest PLEX-only packs. Target: under 50 ms per solve at the largest inputs.
 
 ### 5.4 Outputs
 
@@ -366,7 +368,7 @@ Each phase is a GitHub milestone; each feature is a parent issue with one sub-is
 
 ### Phase 2 — Subscription Planner (`v0.2`, #38)
 
-- Decision: solver (#39)
+- Decision: solver (#39, ADR 0004)
 - Offer and unit-cost service, price history
 - Optimiser over purchase routes; comparison of now vs list prices vs recent sales
 - Planner API, user settings page, planner page with comparison and per-account shopping list
@@ -402,7 +404,7 @@ Phases 3–5 and launch are single parent issues for now; they are broken down w
 
 ## 11. Open questions
 
-1. ~~**PLEX transfer cost**~~: resolved: PLEX is pooled and moves freely between accounts (§5.3).
+1. ~~**PLEX transfer cost**~~: resolved: PLEX is pooled and moves freely between accounts at no cost; no market or transfer fees (§5.3, §12).
 2. ~~**Bridging subs**~~: resolved: dropped; the planner doesn't plan renewals (ADR 0002).
 3. **Hosting**: Azure, VPS, other? Affects database, job setup and file storage. → #52
 4. ~~**Historical data**~~: resolved: backfill from the snapshot sheet (§4.3); permission pending (#31).
@@ -412,7 +414,7 @@ Phases 3–5 and launch are single parent issues for now; they are broken down w
 8. ~~**Third-party retailer discount**~~: resolved: not modelled; the site doesn't sell or promote products.
 9. **PLEX prices**: how a New Eden Store price is represented next to `Money`. → #18
 10. **SP packs with Omega or PLEX**: how the Skillpoint Planner values those contents. → #50
-11. **Solver**: exhaustive search or OR-Tools CP-SAT. → #39
+11. ~~**Solver**~~: resolved: hand-written exact solver (§5.3, ADR 0004).
 
 ## 12. Assumptions
 
