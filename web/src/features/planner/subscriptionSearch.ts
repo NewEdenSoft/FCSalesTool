@@ -30,6 +30,10 @@ export function validateSubscriptionSearch(search: Record<string, unknown>): Sub
 const numberParam = (value: unknown) =>
   value === '' || (typeof value === 'number' && Number.isFinite(value)) ? value : undefined
 
+/** Whether the URL leaves any input to the defaults. */
+export const needsDefaults = ({ currency, accountCount, months, plexOnHand }: SubscriptionSearch) =>
+  [currency, accountCount, months, plexOnHand].includes(undefined)
+
 /** The inputs the URL asks for, as the fields show them. */
 export function draftFromSearch(
   search: SubscriptionSearch,

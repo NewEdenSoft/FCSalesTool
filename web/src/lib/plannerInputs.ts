@@ -51,3 +51,6 @@ export const fromDraft = (draft: PlannerDraft): UncheckedPlannerInputs => ({
 })
 
 const numberOrNull = (text: string) => (text.trim() === '' ? null : Number(text))
+
+/** Equal for drafts that ask the API for the same thing. */
+export const draftKey = (draft: PlannerDraft) => JSON.stringify(fromDraft(draft))
