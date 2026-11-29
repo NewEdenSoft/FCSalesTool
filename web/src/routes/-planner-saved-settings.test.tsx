@@ -29,6 +29,7 @@ const plan: SubscriptionPlan = {
       accounts: [{ accountNumber: 1, purchases: [], extraDays: 0 }],
     },
   ],
+  storeChecks: [],
 }
 
 /** The API as a signed-in user with saved settings sees it. */
