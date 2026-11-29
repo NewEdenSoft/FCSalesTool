@@ -2,6 +2,8 @@
 
 Guidance for AI coding agents (and humans) working in this repo. The product plan is in [docs/PLAN.md](docs/PLAN.md); the workflow (branches, commits, PRs, releases) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Domain language** is in [GLOSSARY.md](GLOSSARY.md): use its terms in code, UI copy and issues, and avoid the words it lists under _Avoid_. Decisions that are hard to reverse are in [docs/adr/](docs/adr/); read them before changing the domain model or the planners.
+
 ## Layout
 
 ```
@@ -119,3 +121,16 @@ All UI follows `design/DESIGN.md`. Read it before building or changing any scree
 - Build new screens from the page templates in DESIGN.md §4 and the components in §3.
 - `design/components.html` is the visual reference for component markup.
 - If a feature needs a component that isn't in the spec, design it from the existing tokens and add it to DESIGN.md in the same change.
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for `NewEdenSoft/FCSalesTool`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
