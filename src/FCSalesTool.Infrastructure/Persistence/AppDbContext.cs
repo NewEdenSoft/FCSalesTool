@@ -1,5 +1,6 @@
 using FCSalesTool.Domain.Accounts;
 using FCSalesTool.Domain.Catalogue;
+using FCSalesTool.Domain.Planning;
 using FCSalesTool.Domain.Pricing;
 using FCSalesTool.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
@@ -16,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     private const int EnumNameMaxLength = 32;
 
     public DbSet<LinkedCharacter> LinkedCharacters => Set<LinkedCharacter>();
+
+    public DbSet<UserSettings> UserSettings => Set<UserSettings>();
 
     /// <summary>The catalogue. A product loads with its contents and list prices.</summary>
     public DbSet<Product> Products => Set<Product>();
@@ -58,6 +61,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .WithOne(c => c.User)
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // At most one row per user, removed with the account.
+        builder.Entity<UserSettings>(settings =>
+        {
+            settings.HasKey(s => s.UserId);
+            settings.HasOne<AppUser>().WithOne().HasForeignKey<UserSettings>(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<LinkedCharacter>(character =>

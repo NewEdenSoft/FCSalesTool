@@ -168,11 +168,11 @@ The planner answers "what would covering N accounts for M months cost at today's
 
 - Number of accounts (1–50)
 - Months of Omega per account (1–36 whole months, the same for every account)
-- Currency
-- PLEX already on hand
+- Currency (EUR or USD)
+- PLEX already on hand (0–1,000,000,000 whole PLEX)
 - Optional maximum one-time spend (budget mode, after v0.2)
 
-Inputs outside these bounds are rejected with `ProblemDetails`. A month is 30 days: `requiredDays = months × 30`.
+Inputs outside these bounds are rejected with `ProblemDetails`. A month is 30 days: `requiredDays = months × 30`. Without saved settings, the built-in defaults are USD, 1 account, 12 months and no PLEX on hand.
 
 ### 5.2 Comparison (the main result)
 
@@ -264,7 +264,7 @@ Large skill injectors yield fewer SP the more SP the character has (diminishing-
 - **Email + password:** register → confirmation email → sign in (`RequireConfirmedEmail`). Passwords: min 10 characters, no composition rules; lockout after 5 failures for 15 min. Forgot/reset password by email (a reset also confirms the address). Register / forgot / resend never reveal whether an email has an account; registering an existing address emails its owner instead.
 - **EVE SSO:** OAuth handler (`/auth/eve/login`, callback `/auth/eve/callback`). The access token (JWT) is validated against the SSO's JWKS (issuer, both audiences, lifetime) and then discarded. The first sign-in with an unknown character creates an account; later sign-ins find it via `LinkedCharacter`. A signed-in user links more characters with `/auth/eve/link`. A character belongs to one account; if its `owner` hash changes (character transferred), it is detached from the old account.
 - **Account safety:** a character can't be unlinked if it is the account's only way to sign in (no password + confirmed email). Email changes take effect only after the new address is confirmed.
-- **Endpoints:** `/api/auth/{register,login,logout,confirm-email,confirm-email-change,resend-confirmation,forgot-password,reset-password,providers}`; `/api/me` (GET, PATCH display name), `/api/me/avatar`, `/api/me/characters/{id}` (DELETE), `/api/me/password`, `/api/me/email`. Anonymous auth endpoints are rate-limited per IP.
+- **Endpoints:** `/api/auth/{register,login,logout,confirm-email,confirm-email-change,resend-confirmation,forgot-password,reset-password,providers}`; `/api/me` (GET, PATCH display name), `/api/me/avatar`, `/api/me/characters/{id}` (DELETE), `/api/me/password`, `/api/me/email`, `/api/me/settings` (GET, PUT: saved planner inputs, edited on `/settings`). Anonymous auth endpoints are rate-limited per IP.
 - **BFF pattern:** the server does the whole OAuth flow; no tokens in the browser. Unauthenticated API calls return **401, not a redirect**.
 - **CSRF:** SameSite=Lax cookies + a required `X-Requested-With` header on state-changing `/api` and `/auth` requests.
 - **Email links** use `App:PublicBaseUrl` (required outside Development, so a forged `Host` header can't redirect reset links). Dev mail goes to a Mailpit container.
