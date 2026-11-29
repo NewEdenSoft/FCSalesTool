@@ -96,6 +96,31 @@ namespace FCSalesTool.Infrastructure.Persistence.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("FCSalesTool.Domain.Catalogue.StoreCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CheckedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Store")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckedBy");
+
+                    b.HasIndex("Store", "CheckedAt");
+
+                    b.ToTable("StoreChecks");
+                });
+
             modelBuilder.Entity("FCSalesTool.Domain.Planning.UserSettings", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -423,6 +448,14 @@ namespace FCSalesTool.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Contents");
+                });
+
+            modelBuilder.Entity("FCSalesTool.Domain.Catalogue.StoreCheck", b =>
+                {
+                    b.HasOne("FCSalesTool.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("CheckedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("FCSalesTool.Domain.Planning.UserSettings", b =>
