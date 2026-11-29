@@ -65,19 +65,33 @@ export function formatIsk(amount: number | null | undefined): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** The UTC date of a moment, with its year: `26 Nov 2025`. The caller says that it is UTC. */
-export function formatUtcDate(at: string): string {
-  const date = new Date(at)
-  if (Number.isNaN(date.getTime())) return MISSING
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
-}
-
 /** End time in UTC: `26 Nov, 23:59 UTC`; `null` means the offer is ongoing. */
 export function formatEndsAt(endsAt: string | Date | null): string {
   if (endsAt == null) return 'Always available'
   const date = typeof endsAt === 'string' ? new Date(endsAt) : endsAt
   if (Number.isNaN(date.getTime())) return MISSING
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${utcTime(date)}`
+}
+
+/** A moment that may be years old, in UTC and with its year: `26 Nov 2025, 23:59 UTC`. */
+export function formatDateTime(moment: string): string {
+  const date = new Date(moment)
+  if (Number.isNaN(date.getTime())) return MISSING
+  return `${utcDate(date)}, ${utcTime(date)}`
+}
+
+/** The UTC date of a moment, with its year: `26 Nov 2025`. The text around it has to say that it is UTC. */
+export function formatUtcDate(moment: string): string {
+  const date = new Date(moment)
+  return Number.isNaN(date.getTime()) ? MISSING : utcDate(date)
+}
+
+function utcDate(date: Date): string {
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
+}
+
+function utcTime(date: Date): string {
   const hh = String(date.getUTCHours()).padStart(2, '0')
   const mm = String(date.getUTCMinutes()).padStart(2, '0')
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}, ${hh}:${mm} UTC`
+  return `${hh}:${mm} UTC`
 }

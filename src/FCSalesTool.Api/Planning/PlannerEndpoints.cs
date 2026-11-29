@@ -44,9 +44,13 @@ public static class PlannerEndpoints
             .ToListAsync(ct);
         var eventTags = await db.EventTags.AsNoTracking().ToListAsync(ct);
 
-        return SubscriptionPlanner.Compare(inputs, products, sales, eventTags, now, lookbackMonths) is { } comparison
-            ? TypedResults.Ok(SubscriptionPlanResponse.From(comparison))
-            : NeedNotCovered(inputs);
+        if (SubscriptionPlanner.Compare(inputs, products, sales, eventTags, now, lookbackMonths) is not { } comparison)
+        {
+            return NeedNotCovered(inputs);
+        }
+
+        var latestChecks = await db.StoreChecks.LatestPerStoreAsync(ct);
+        return TypedResults.Ok(SubscriptionPlanResponse.From(comparison, latestChecks));
     }
 
     private static ProblemHttpResult NeedNotCovered(PlannerInputs inputs) => TypedResults.Problem(

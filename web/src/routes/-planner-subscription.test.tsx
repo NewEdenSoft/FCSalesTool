@@ -30,7 +30,16 @@ const nowRow: CoveredRow = {
   })),
 }
 
-const twoAccounts: SubscriptionPlan = { rows: [nowRow] }
+const twoAccounts: SubscriptionPlan = {
+  rows: [nowRow],
+  storeChecks: [
+    { store: 'AccountStore', checkedAt: '2026-06-14T18:30:00+00:00' },
+    { store: 'NewEdenStore', checkedAt: '2026-06-10T05:00:00+00:00' },
+  ],
+}
+
+/** The plan for the same accounts with these rows. */
+const planOf = (...rows: SubscriptionPlan['rows']): SubscriptionPlan => ({ ...twoAccounts, rows })
 
 const listRow: CoveredRow = {
   kind: 'list',
@@ -71,7 +80,7 @@ const blackFridayRow: CoveredRow = {
   })),
 }
 
-const threeRows: SubscriptionPlan = { rows: [nowRow, listRow, blackFridayRow] }
+const threeRows = planOf(nowRow, listRow, blackFridayRow)
 
 /** The row as the API sends it when its prices can't cover the need. */
 const uncovered = ({ kind, label, sale }: CoveredRow): UncoveredRow => ({
@@ -190,7 +199,7 @@ describe('subscription planner page', () => {
     expect(await comparison()).toHaveTextContent('$391.94')
     expect(screen.getByRole('article', { name: 'Account 1' })).toBeInTheDocument()
 
-    await act(async () => answer({ body: { rows: [{ ...nowRow, total: usd(587.91) }] } }))
+    await act(async () => answer({ body: planOf({ ...nowRow, total: usd(587.91) }) }))
     await waitFor(async () => expect(await comparison()).toHaveTextContent('$587.91'))
     expect(screen.queryByText('Updating…')).not.toBeInTheDocument()
   })
@@ -330,12 +339,50 @@ describe('subscription planner page', () => {
 
   it('shows the days an account gets beyond what it needs', async () => {
     const accounts = [{ ...nowRow.accounts[0], extraDays: 60 }]
-    mockApi({ [PLAN]: { body: { rows: [{ ...nowRow, accounts }] } } })
+    mockApi({ [PLAN]: { body: planOf({ ...nowRow, accounts }) } })
     renderApp('/planner/subscription')
 
     expect(await screen.findByRole('article', { name: 'Account 1' })).toHaveTextContent(
       '60 extra days of Omega beyond what you need.',
     )
+  })
+
+  it('says when the store the plan buys from was last checked', async () => {
+    mockApi({ [PLAN]: { body: twoAccounts } })
+    renderApp('/planner/subscription')
+
+    const checks = await screen.findByRole('list', { name: 'Store checks' })
+    // The plan buys nothing in the New Eden Store, so none of its prices were used.
+    expect(within(checks).getAllByRole('listitem')).toHaveLength(1)
+    expect(checks).toHaveTextContent('Account store prices last checked 14 Jun 2026, 18:30 UTC')
+  })
+
+  it('says that a store the plan buys from has not been checked yet', async () => {
+    const storeChecks: SubscriptionPlan['storeChecks'] = [
+      { store: 'AccountStore', checkedAt: null },
+      { store: 'NewEdenStore', checkedAt: '2026-06-10T05:00:00+00:00' },
+    ]
+    mockApi({ [PLAN]: { body: { ...twoAccounts, storeChecks } } })
+    renderApp('/planner/subscription')
+
+    const checks = await screen.findByRole('list', { name: 'Store checks' })
+    expect(within(checks).getByRole('listitem')).toHaveTextContent('Account store prices not checked yet')
+    expect(checks).not.toHaveTextContent('last checked')
+  })
+
+  it('says when each store was checked for a plan that buys from both', async () => {
+    const [first, second] = nowRow.accounts
+    const accounts: CoveredRow['accounts'] = [
+      first,
+      { ...second, purchases: [{ ...second.purchases[0], store: 'NewEdenStore' }] },
+    ]
+    mockApi({ [PLAN]: { body: planOf({ ...nowRow, accounts }) } })
+    renderApp('/planner/subscription')
+
+    const checks = await screen.findByRole('list', { name: 'Store checks' })
+    const [accountStore, newEdenStore] = within(checks).getAllByRole('listitem')
+    expect(accountStore).toHaveTextContent('Account store prices last checked 14 Jun 2026, 18:30 UTC')
+    expect(newEdenStore).toHaveTextContent('New Eden Store prices last checked 10 Jun 2026, 05:00 UTC')
   })
 
   it('plans for the default inputs and shows what covering the accounts costs now', async () => {
@@ -368,8 +415,7 @@ describe('subscription planner page', () => {
   })
 
   it('shows a difference that rounds to nothing without a sign', async () => {
-    const rows = [nowRow, { ...listRow, differenceToNow: usd(-0.001) }]
-    mockApi({ [PLAN]: { body: { rows } } })
+    mockApi({ [PLAN]: { body: planOf(nowRow, { ...listRow, differenceToNow: usd(-0.001) }) } })
     renderApp('/planner/subscription')
 
     const [, list] = await comparisonRows()
@@ -392,8 +438,7 @@ describe('subscription planner page', () => {
     // Dates are those in UTC, wherever the reader is.
     [{ startsAt: '2025-11-27T23:30:00+00:00', endsAt: '2025-12-02T00:30:00+00:00' }, '27 Nov 2025 – 2 Dec 2025 UTC'],
   ])('shows what is known of a sale’s dates: %o', async (dates, shown) => {
-    const rows = [nowRow, { ...blackFridayRow, sale: { ...blackFriday, ...dates } }]
-    mockApi({ [PLAN]: { body: { rows } } })
+    mockApi({ [PLAN]: { body: planOf(nowRow, { ...blackFridayRow, sale: { ...blackFriday, ...dates } }) } })
     renderApp('/planner/subscription')
 
     const [, sale] = await comparisonRows()
@@ -401,7 +446,7 @@ describe('subscription planner page', () => {
   })
 
   it('says which sets of prices cannot cover the need, without figures for them', async () => {
-    mockApi({ [PLAN]: { body: { rows: [nowRow, uncovered(listRow), uncovered(blackFridayRow)] } } })
+    mockApi({ [PLAN]: { body: planOf(nowRow, uncovered(listRow), uncovered(blackFridayRow)) } })
     renderApp('/planner/subscription')
 
     const [now, list, sale] = await comparisonRows()
@@ -453,7 +498,7 @@ describe('subscription planner page', () => {
 
   it('keeps the selected row for new inputs, and shows now while that row cannot cover the need', async () => {
     const cheaper = { ...blackFridayRow, total: usd(199.5) }
-    const plans = [threeRows, { rows: [nowRow, listRow, cheaper] }, { rows: [nowRow, listRow, uncovered(cheaper)] }]
+    const plans = [threeRows, planOf(nowRow, listRow, cheaper), planOf(nowRow, listRow, uncovered(cheaper))]
     let requests = 0
     mockApi({ [PLAN]: () => ({ body: plans[requests++] }) })
     renderApp('/planner/subscription')
