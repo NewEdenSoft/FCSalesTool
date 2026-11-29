@@ -4,6 +4,7 @@ import { FormError, LoadError } from '../../components/forms'
 import { panel } from '../../components/ui'
 import { AccountPlanList } from './AccountPlanList'
 import { PriceComparisonCard } from './PriceComparisonCard'
+import { StoreCheckList } from './StoreCheckList'
 
 interface PlanResultProps {
   plan: SubscriptionPlan | undefined
@@ -31,6 +32,7 @@ export function PlanResult({ plan, updating, error, onRetry }: PlanResultProps) 
           )
         )}
       </div>
+      {plan && <StoreCheckList plan={plan} />}
       {error && <PlanError error={error} onRetry={onRetry} />}
       {row && <AccountPlanList row={row} />}
     </div>
