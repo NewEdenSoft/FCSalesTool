@@ -25,6 +25,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ListPrice> ListPrices => Set<ListPrice>();
 
+    public DbSet<StoreCheck> StoreChecks => Set<StoreCheck>();
+
     /// <summary>ASP.NET Core data protection keys (auth cookies, email tokens) survive restarts.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -105,5 +107,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         // EF Core can't index a column of a complex type such as Money, so the AddProductCatalogue
         // migration creates the index on (ProductId, Price_Currency, ValidFrom) itself.
         builder.Entity<ListPrice>().Property(l => l.Id).ValueGeneratedNever();
+
+        builder.Entity<StoreCheck>(check =>
+        {
+            check.Property(c => c.Id).ValueGeneratedNever();
+            check.HasIndex(c => new { c.Store, c.CheckedAt });
+
+            // SQLite, which the tests run on, can't order or aggregate a DateTimeOffset. Stored as the UTC
+            // DateTime it can, and PostgreSQL uses the same column type either way.
+            check.Property(c => c.CheckedAt)
+                .HasConversion(at => at.UtcDateTime, utc => new DateTimeOffset(utc, TimeSpan.Zero));
+
+            // A check stays on record when the account that made it is deleted.
+            check.HasOne<AppUser>().WithMany().HasForeignKey(c => c.CheckedBy).OnDelete(DeleteBehavior.SetNull);
+        });
     }
 }
