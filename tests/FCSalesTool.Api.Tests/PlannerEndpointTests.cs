@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FCSalesTool.Api.Tests;
 
 /// <summary><c>POST /api/planner/subscription</c>. Each test has a database of its own.</summary>
-public sealed class PlannerEndpointTests : IDisposable
+public sealed partial class PlannerEndpointTests : IDisposable
 {
     private const string Path = "/api/planner/subscription";
 
@@ -33,7 +33,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 1);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(("now", "Now"), (row.Kind, row.Label));
         Assert.Equal(Usd(20m), row.Total);
         Assert.Equal(Usd(20m), row.CostPerAccountMonth);
@@ -54,7 +54,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 2, months: 4);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(Usd(140m), row.Total);
         Assert.Equal(Usd(17.5m), row.CostPerAccountMonth);
         Assert.Equal([1, 2], row.Accounts.Select(a => a.AccountNumber));
@@ -77,7 +77,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 10);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(Usd(150m), row.Total);
         // Cost per account-month is over the months needed, not the days bought.
         Assert.Equal(Usd(15m), row.CostPerAccountMonth);
@@ -95,7 +95,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 12);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(Usd(120m), row.Total);
         var purchase = Assert.Single(Assert.Single(row.Accounts).Purchases);
         Assert.Equal(("omega-12-months", Usd(120m)), (purchase.Product.Slug, purchase.Price));
@@ -109,7 +109,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 1);
 
-        Assert.Equal(Usd(25m), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(25m), plan.Now.Total);
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 1);
 
-        Assert.Equal(Usd(expected), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(expected), plan.Now.Total);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 1);
 
-        Assert.Equal(Usd(12m), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(12m), plan.Now.Total);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 2);
 
-        var purchase = Assert.Single(Assert.Single(Assert.Single(plan.Rows).Accounts).Purchases);
+        var purchase = Assert.Single(Assert.Single(plan.Now.Accounts).Purchases);
         Assert.Equal(("omega-2-months", Usd(30m)), (purchase.Product.Slug, purchase.Price));
     }
 
@@ -169,7 +169,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 2);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(Usd(20m), row.Total);
         Assert.Equal(1, Assert.Single(Assert.Single(row.Accounts).Purchases).Quantity);
     }
@@ -189,7 +189,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 1);
 
-        Assert.Equal(Usd(expected), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(expected), plan.Now.Total);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 3);
 
-        Assert.Equal(Usd(60m), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(60m), plan.Now.Total);
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 2);
 
-        Assert.Equal(Usd(40m), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(40m), plan.Now.Total);
     }
 
     [Theory]
@@ -236,7 +236,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 3, currency);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(new MoneyJson(total, currency), row.Total);
         Assert.Equal(new MoneyJson(total / 3m, currency), row.CostPerAccountMonth);
         var purchase = Assert.Single(Assert.Single(row.Accounts).Purchases);
@@ -259,7 +259,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 2);
 
-        Assert.Equal(Usd(40m), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(40m), plan.Now.Total);
     }
 
     [Fact]
@@ -271,7 +271,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 2);
 
-        var purchase = Assert.Single(Assert.Single(Assert.Single(plan.Rows).Accounts).Purchases);
+        var purchase = Assert.Single(Assert.Single(plan.Now.Accounts).Purchases);
         Assert.Equal(("b-omega-2-months", 1), (purchase.Product.Slug, purchase.Quantity));
     }
 
@@ -286,7 +286,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 3, months: 2);
 
-        Assert.All(Assert.Single(plan.Rows).Accounts, account =>
+        Assert.All(plan.Now.Accounts, account =>
         {
             var purchase = Assert.Single(account.Purchases);
             Assert.Equal(("omega-a", 2), (purchase.Product.Slug, purchase.Quantity));
@@ -315,7 +315,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 1, months: 1, plexOnHand: 1_000_000);
 
-        Assert.Equal(Usd(20m), Assert.Single(plan.Rows).Total);
+        Assert.Equal(Usd(20m), plan.Now.Total);
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class PlannerEndpointTests : IDisposable
 
         var plan = await Plan(accountCount: 50, months: 36, plexOnHand: 1_000_000_000);
 
-        var row = Assert.Single(plan.Rows);
+        var row = plan.Now;
         Assert.Equal(Usd(36_000m), row.Total);
         Assert.Equal(50, row.Accounts.Length);
     }
@@ -461,10 +461,28 @@ public sealed class PlannerEndpointTests : IDisposable
     }
 
     // The JSON shape the API promises, independent of its own DTOs.
-    private sealed record PlanJson(RowJson[] Rows);
+    private sealed record PlanJson(RowJson[] Rows)
+    {
+        public RowJson Now => Assert.Single(Rows, row => row.Kind == "now");
+    }
 
     private sealed record RowJson(
-        string Kind, string Label, MoneyJson Total, MoneyJson CostPerAccountMonth, AccountJson[] Accounts);
+        string Kind,
+        string Label,
+        SaleJson? Sale,
+        bool Coverable,
+        MoneyJson? Total,
+        MoneyJson? CostPerAccountMonth,
+        MoneyJson? DifferenceToNow,
+        AccountJson[] Accounts);
+
+    private sealed record SaleJson(
+        Guid Id,
+        string Title,
+        DateTimeOffset StartsAt,
+        DateTimeOffset? EndsAt,
+        bool StartIsApproximate,
+        bool EndIsApproximate);
 
     private sealed record AccountJson(int AccountNumber, PurchaseJson[] Purchases, int ExtraDays);
 

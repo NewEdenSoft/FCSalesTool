@@ -1,4 +1,5 @@
-import type { SubscriptionPlan } from '../../api/planner'
+import { useState } from 'react'
+import { rowKey, type SubscriptionPlan } from '../../api/planner'
 import { ApiError, formErrors } from '../../api/client'
 import { FormError, LoadError } from '../../components/forms'
 import { panel } from '../../components/ui'
@@ -15,14 +16,22 @@ interface PlanResultProps {
 
 /** The results column: the comparison and the shopping lists behind it, or why there are none. */
 export function PlanResult({ plan, updating, error, onRetry }: PlanResultProps) {
-  const row = plan?.rows[0]
+  const [selectedKey, setSelectedKey] = useState('now')
+  const covered = plan?.rows.filter((r) => r.coverable) ?? []
+  // The chosen row, or the first ("now") when this plan has no shopping lists for it.
+  const row = covered.find((r) => rowKey(r) === selectedKey) ?? covered[0]
 
   return (
     <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
       {/* Always present, so screen readers announce the figures when they change. */}
       <div aria-live="polite">
-        {row ? (
-          <PriceComparisonCard rows={plan.rows} updating={updating} />
+        {plan && row ? (
+          <PriceComparisonCard
+            rows={plan.rows}
+            selectedKey={rowKey(row)}
+            onSelect={setSelectedKey}
+            updating={updating}
+          />
         ) : (
           !error && (
             <div className={panel.base}>

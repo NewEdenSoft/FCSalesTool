@@ -183,6 +183,8 @@ The same need priced several ways, side by side:
 - **At each recent sale's prices**: the last sale of each event tag within the lookback ("if last Black Friday's prices come back").
 - **Expected sales** (phase 3): when each of those sales happened in past years.
 
+A sale row is priced as that sale started: its sale items, and for every other product the list price of that day. No other sale counts, even one that ran at the same time. A sale that hasn't started gives no row; of sales of one event tag that started together, the one ending last counts. A list or sale row whose prices can't cover the need stays in the comparison without figures; only an uncoverable "now" is an error. The lookback is configurable (`Planner:LookbackMonths`, default 24).
+
 Example: *"Covering 3 accounts for 12 months: $432 now. At last Black Friday's prices: $315 (−$117)."* Each figure is a fact; the site gives no advice.
 
 ### 5.3 Optimisation model

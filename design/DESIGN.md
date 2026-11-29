@@ -188,8 +188,11 @@ Rows separated by top borders, 12 px padding: 10 px dot (amber = live, `--ow-bor
 ### Comparison card
 The Subscription Planner's result: what covering the accounts costs at each set of prices. It is the screen's highlight card.
 - Header row: eyebrow "Price comparison" (amber, an `<h2>`); a muted caption "Updating…" on the right while the result for newer inputs loads.
-- One list row per set of prices, separated by top borders, 16 px vertical padding, wrapping, space-between: the row's name (h4, e.g. "Now") left; right, a `<dl>` of figures, each a muted caption above a mono value: **Total** (`num-xl`; amber on the "Now" row only) and **Per account-month** (`num-lg`).
-- Footnote (caption, muted) under the rows says which purchase routes were priced and what isn't counted.
+- One list row per set of prices ("Now", "List prices", then one per event tag, the latest sale first), separated by top borders, padding 16/12, wrapping, space-between: the row's name (h4) left; right, a `<dl>` of figures, each a muted caption above a mono value: **Total** (`num-xl`; amber on the "Now" row only), **Per account-month** (`num-lg`) and, on every row but "Now", **Difference to now** (`num-lg`, signed: `+$87.96`, `−$117.00`; neutral color either way).
+- A sale row has the sale's title and its UTC dates (muted caption, dates in mono) under the name: "27 Nov 2025 – 2 Dec 2025 UTC", "~ " before an approximate date, "From 27 Nov 2025 UTC, end not known" without an end.
+- **Selecting a row** shows its shopping lists. The row's name is a `<button aria-pressed>` (at least 44 px tall) stretched over the whole row; the row has `--ow-surface-raised` on hover and when selected, and the selected one says "Shopping lists shown below" (caption) so color isn't the only sign. "Now" starts selected, and is selected again while the chosen row has no lists.
+- A set of prices that can't cover the need keeps its row: instead of figures and button, one muted sentence, "These accounts can't be covered at these prices."
+- Footnote (caption, muted) under the rows says which purchase routes were priced and what isn't counted; with sale rows, also which prices those use.
 - Facts only: no "buy now", "wait" or recommended row.
 
 ### Account plan card
@@ -198,6 +201,7 @@ One account's shopping list for a comparison row. A regular panel, an `<article>
 - One list row per product, separated by top borders, 12 px vertical padding, 14 px: left, `quantity ×` (mono) + product name (500) above the store name ("Account store" / "New Eden Store", muted); right, the price of one in mono 600, followed by a muted "each" when the quantity is more than 1.
 - When the purchases give more than the days needed: caption, muted, "60 extra days of Omega beyond what you need." Nothing when they fit exactly.
 - The cards sit under an h2 "Shopping lists" in a grid, `repeat(auto-fit, minmax(260px, 1fr))`, gap 16; one column on phones.
+- Under that h2, one muted sentence names the prices the lists are at: "At today's prices.", "At list prices." or "At the prices of Black Friday 2025."
 
 ### Footer
 Top border, muted 13 px, wrapping row: fan-site disclaimer left ("OmegaWatch is a fan site, not affiliated with CCP Games. EVE Online is a trademark of CCP hf.") and pricing note right. The disclaimer is required on every page.
@@ -213,7 +217,7 @@ Every page = App header → `<main>` (max 1200, padding 48–56 / 24 / 80, flex 
 3. **Sidebar form + results** (calculator, planner, settings, account): inputs panel `flex: 1 1 360px`, results column `flex: 999 1 560px` with highlight card first, then supporting panels. Stacks on phones with inputs first. A page with no result figure (settings) has no highlight card, only supporting panels.
 4. **Form + aside** (alerts, sign-in, sign-up, password reset): page header (eyebrow + h1 + optional intro), then form panel `flex: 999 1 560px`, aside panel `flex: 1 1 340px`.
 5. **Explainer grid**: h2 spanning all columns, then `grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))` of step cards.
-6. **Planner** (Subscription Planner): page header (eyebrow "Planner" in cyan, h1, body-lg intro), then template 3's row: the inputs panel (h2 as h3 size) `flex: 1 1 360px` and the results column `flex: 999 1 560px` with the comparison card first, then the shopping lists (account plan cards).
+6. **Planner** (Subscription Planner): page header (eyebrow "Planner" in cyan, h1, body-lg intro), then template 3's row: the inputs panel (h2 as h3 size) `flex: 1 1 360px` and the results column `flex: 999 1 560px` with the comparison card first, then the shopping lists (account plan cards) of the row selected in it.
    - The inputs have no submit button: the result follows them about 300 ms after the last edit, and they are mirrored in the URL so a plan can be bookmarked and shared.
    - The comparison card sits in an `aria-live="polite"` region. The previous result stays on screen while the next one loads.
    - First load: the results column holds a regular panel with one muted sentence, "Working out your plan…".

@@ -25,5 +25,16 @@ public sealed class PriceSet
     /// is in effect, and list prices go by the UTC date.
     /// </summary>
     public static PriceSet Now(DateTimeOffset at, IEnumerable<Sale> sales) =>
-        new(DateOnly.FromDateTime(at.UtcDateTime), sales.Where(s => s.IsActiveAt(at)).ToList());
+        new(UtcDate(at), sales.Where(s => s.IsActiveAt(at)).ToList());
+
+    /// <summary>The list prices at the moment <paramref name="at"/>, as if no sale were running.</summary>
+    public static PriceSet ListPrices(DateTimeOffset at) => new(UtcDate(at), []);
+
+    /// <summary>
+    /// The prices as one <paramref name="sale"/> started: its sale item prices, and for every other product the
+    /// list price of that UTC date. No other sale is in effect, even one that ran at the same time.
+    /// </summary>
+    public static PriceSet Of(Sale sale) => new(UtcDate(sale.StartsAt), [sale]);
+
+    private static DateOnly UtcDate(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
 }

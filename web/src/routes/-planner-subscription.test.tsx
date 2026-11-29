@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SubscriptionPlan } from '../api/planner'
+import type { CoveredRow, RowSale, SubscriptionPlan, UncoveredRow } from '../api/planner'
 import { mockApi, requestBody, type MockResponse } from '../test/mockApi'
 import { renderApp } from '../test/renderApp'
 
@@ -12,26 +12,83 @@ const year = { slug: 'omega-12-months', name: 'Omega 12 months' }
 const month = { slug: 'omega-1-month', name: 'Omega 1 month' }
 
 /** Two accounts, each with a year and two single months. */
-const twoAccounts: SubscriptionPlan = {
-  rows: [
-    {
-      kind: 'now',
-      label: 'Now',
-      total: usd(391.94),
-      costPerAccountMonth: usd(14.0),
-      accounts: [1, 2].map((accountNumber) => ({
-        accountNumber,
-        purchases: [
-          { product: year, store: 'AccountStore', quantity: 1, price: usd(155.99) },
-          { product: month, store: 'AccountStore', quantity: 2, price: usd(19.99) },
-        ],
-        extraDays: 0,
-      })),
-    },
-  ],
+const nowRow: CoveredRow = {
+  kind: 'now',
+  label: 'Now',
+  sale: null,
+  coverable: true,
+  total: usd(391.94),
+  costPerAccountMonth: usd(14.0),
+  differenceToNow: usd(0),
+  accounts: [1, 2].map((accountNumber) => ({
+    accountNumber,
+    purchases: [
+      { product: year, store: 'AccountStore', quantity: 1, price: usd(155.99) },
+      { product: month, store: 'AccountStore', quantity: 2, price: usd(19.99) },
+    ],
+    extraDays: 0,
+  })),
 }
 
+const twoAccounts: SubscriptionPlan = { rows: [nowRow] }
+
+const listRow: CoveredRow = {
+  kind: 'list',
+  label: 'List prices',
+  sale: null,
+  coverable: true,
+  total: usd(479.9),
+  costPerAccountMonth: usd(20.0),
+  differenceToNow: usd(87.96),
+  accounts: [1, 2].map((accountNumber) => ({
+    accountNumber,
+    purchases: [{ product: month, store: 'AccountStore', quantity: 12, price: usd(19.99) }],
+    extraDays: 0,
+  })),
+}
+
+const blackFriday: RowSale = {
+  id: '6f1d3c1e-0000-4000-8000-000000000001',
+  title: 'Black Friday 2025',
+  startsAt: '2025-11-27T11:00:00+00:00',
+  endsAt: '2025-12-02T11:00:00+00:00',
+  startIsApproximate: false,
+  endIsApproximate: false,
+}
+
+const blackFridayRow: CoveredRow = {
+  kind: 'sale',
+  label: 'Black Friday',
+  sale: blackFriday,
+  coverable: true,
+  total: usd(274.94),
+  costPerAccountMonth: usd(11.46),
+  differenceToNow: usd(-117),
+  accounts: [1, 2].map((accountNumber) => ({
+    accountNumber,
+    purchases: [{ product: year, store: 'AccountStore', quantity: 1, price: usd(137.47) }],
+    extraDays: 0,
+  })),
+}
+
+const threeRows: SubscriptionPlan = { rows: [nowRow, listRow, blackFridayRow] }
+
+/** The row as the API sends it when its prices can't cover the need. */
+const uncovered = ({ kind, label, sale }: CoveredRow): UncoveredRow => ({
+  kind,
+  label,
+  sale,
+  coverable: false,
+  total: null,
+  costPerAccountMonth: null,
+  differenceToNow: null,
+  accounts: [],
+})
+
 const comparison = () => screen.findByRole('region', { name: 'Price comparison' })
+
+/** The rows of the comparison, once it shows. */
+const comparisonRows = async () => within(await comparison()).getAllByRole('listitem')
 
 function enter(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -133,7 +190,7 @@ describe('subscription planner page', () => {
     expect(await comparison()).toHaveTextContent('$391.94')
     expect(screen.getByRole('article', { name: 'Account 1' })).toBeInTheDocument()
 
-    await act(async () => answer({ body: { rows: [{ ...twoAccounts.rows[0], total: usd(587.91) }] } }))
+    await act(async () => answer({ body: { rows: [{ ...nowRow, total: usd(587.91) }] } }))
     await waitFor(async () => expect(await comparison()).toHaveTextContent('$587.91'))
     expect(screen.queryByText('Updating…')).not.toBeInTheDocument()
   })
@@ -272,9 +329,8 @@ describe('subscription planner page', () => {
   })
 
   it('shows the days an account gets beyond what it needs', async () => {
-    const [row] = twoAccounts.rows
-    const accounts = [{ ...row.accounts[0], extraDays: 60 }]
-    mockApi({ [PLAN]: { body: { rows: [{ ...row, accounts }] } } })
+    const accounts = [{ ...nowRow.accounts[0], extraDays: 60 }]
+    mockApi({ [PLAN]: { body: { rows: [{ ...nowRow, accounts }] } } })
     renderApp('/planner/subscription')
 
     expect(await screen.findByRole('article', { name: 'Account 1' })).toHaveTextContent(
@@ -292,6 +348,137 @@ describe('subscription planner page', () => {
     expect(row).toHaveTextContent('Total$391.94')
     expect(row).toHaveTextContent('Per account-month$14.00')
     expect(requestBody(fetchMock, PLAN)).toEqual({ currency: 'USD', accountCount: 1, months: 12, plexOnHand: 0 })
+  })
+
+  it('lists every set of prices with its figures and its difference to now', async () => {
+    mockApi({ [PLAN]: { body: threeRows } })
+    renderApp('/planner/subscription')
+
+    const [now, list, sale] = await comparisonRows()
+    expect(await comparisonRows()).toHaveLength(3)
+    expect(within(list).getByRole('heading', { name: 'List prices' })).toBeInTheDocument()
+    expect(list).toHaveTextContent('Total$479.90')
+    expect(list).toHaveTextContent('Per account-month$20.00')
+    expect(list).toHaveTextContent('Difference to now+$87.96')
+    expect(within(sale).getByRole('heading', { name: 'Black Friday' })).toBeInTheDocument()
+    expect(sale).toHaveTextContent('Total$274.94')
+    expect(sale).toHaveTextContent('Difference to now−$117.00')
+    // "Now" is what the others are compared with.
+    expect(now).not.toHaveTextContent('Difference')
+  })
+
+  it('shows a difference that rounds to nothing without a sign', async () => {
+    const rows = [nowRow, { ...listRow, differenceToNow: usd(-0.001) }]
+    mockApi({ [PLAN]: { body: { rows } } })
+    renderApp('/planner/subscription')
+
+    const [, list] = await comparisonRows()
+    expect(list).toHaveTextContent('Difference to now$0.00')
+  })
+
+  it('names the sale behind a sale row, with its dates', async () => {
+    mockApi({ [PLAN]: { body: threeRows } })
+    renderApp('/planner/subscription')
+
+    const [, , sale] = await comparisonRows()
+    expect(sale).toHaveTextContent('Black Friday 2025')
+    expect(sale).toHaveTextContent('27 Nov 2025 – 2 Dec 2025 UTC')
+  })
+
+  it.each([
+    [{ startIsApproximate: true }, '~ 27 Nov 2025 – 2 Dec 2025 UTC'],
+    [{ endIsApproximate: true }, '27 Nov 2025 – ~ 2 Dec 2025 UTC'],
+    [{ endsAt: null }, 'From 27 Nov 2025 UTC, end not known'],
+    // Dates are those in UTC, wherever the reader is.
+    [{ startsAt: '2025-11-27T23:30:00+00:00', endsAt: '2025-12-02T00:30:00+00:00' }, '27 Nov 2025 – 2 Dec 2025 UTC'],
+  ])('shows what is known of a sale’s dates: %o', async (dates, shown) => {
+    const rows = [nowRow, { ...blackFridayRow, sale: { ...blackFriday, ...dates } }]
+    mockApi({ [PLAN]: { body: { rows } } })
+    renderApp('/planner/subscription')
+
+    const [, sale] = await comparisonRows()
+    expect(sale).toHaveTextContent(shown)
+  })
+
+  it('says which sets of prices cannot cover the need, without figures for them', async () => {
+    mockApi({ [PLAN]: { body: { rows: [nowRow, uncovered(listRow), uncovered(blackFridayRow)] } } })
+    renderApp('/planner/subscription')
+
+    const [now, list, sale] = await comparisonRows()
+    expect(now).toHaveTextContent('Total$391.94')
+    for (const row of [list, sale]) {
+      expect(row).toHaveTextContent('These accounts can’t be covered at these prices.')
+      expect(row).not.toHaveTextContent('Total')
+      expect(row).not.toHaveTextContent('$')
+      expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+    }
+    expect(sale).toHaveTextContent('Black Friday 2025')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the shopping lists of the selected row, starting with now', async () => {
+    const fetchMock = mockApi({ [PLAN]: { body: threeRows } })
+    renderApp('/planner/subscription')
+    const card = within(await comparison())
+    const lists = () => screen.getByRole('region', { name: 'Shopping lists' })
+    const pressed = () =>
+      card.getAllByRole('button').map((button) => [button.textContent, button.getAttribute('aria-pressed')])
+
+    expect(pressed()).toEqual([
+      ['Now', 'true'],
+      ['List prices', 'false'],
+      ['Black Friday', 'false'],
+    ])
+    expect(lists()).toHaveTextContent('At today’s prices.')
+    expect(lists()).toHaveTextContent('$155.99')
+
+    fireEvent.click(card.getByRole('button', { name: 'Black Friday' }))
+
+    expect(pressed()).toEqual([
+      ['Now', 'false'],
+      ['List prices', 'false'],
+      ['Black Friday', 'true'],
+    ])
+    expect(lists()).toHaveTextContent('At the prices of Black Friday 2025.')
+    expect(lists()).toHaveTextContent('$137.47')
+    expect(lists()).not.toHaveTextContent('$155.99')
+
+    fireEvent.click(card.getByRole('button', { name: 'List prices' }))
+
+    expect(lists()).toHaveTextContent('At list prices.')
+    expect(screen.getByRole('article', { name: 'Account 2' })).toHaveTextContent('12 × Omega 1 month')
+    // The plan already holds every row's lists.
+    expect(planRequests(fetchMock)).toBe(1)
+  })
+
+  it('keeps the selected row for new inputs, and shows now while that row cannot cover the need', async () => {
+    const cheaper = { ...blackFridayRow, total: usd(199.5) }
+    const plans = [threeRows, { rows: [nowRow, listRow, cheaper] }, { rows: [nowRow, listRow, uncovered(cheaper)] }]
+    let requests = 0
+    mockApi({ [PLAN]: () => ({ body: plans[requests++] }) })
+    renderApp('/planner/subscription')
+    const lists = () => screen.getByRole('region', { name: 'Shopping lists' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Black Friday' }))
+
+    enter('Number of accounts', '3')
+    await waitFor(async () => expect(await comparison()).toHaveTextContent('$199.50'))
+    expect(screen.getByRole('button', { name: 'Black Friday' })).toHaveAttribute('aria-pressed', 'true')
+    expect(lists()).toHaveTextContent('At the prices of Black Friday 2025.')
+
+    enter('Number of accounts', '4')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Black Friday' })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Now' })).toHaveAttribute('aria-pressed', 'true')
+    expect(lists()).toHaveTextContent('At today’s prices.')
+  })
+
+  it('says which prices the other rows are at, and never what to do', async () => {
+    mockApi({ [PLAN]: { body: threeRows } })
+    renderApp('/planner/subscription')
+
+    expect(await comparison()).toHaveTextContent(
+      'A sale row uses the prices of the most recent sale of its kind, and the list prices of the day it started.',
+    )
+    expect(screen.getByRole('main')).not.toHaveTextContent(/buy now|wait|you should|recommend|best/i)
   })
 
   it('shows a shopping list for every account', async () => {
