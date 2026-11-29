@@ -46,7 +46,7 @@ function SettingsPage() {
 }
 
 function SettingsPanel({ userId }: { userId: string }) {
-  const { data: settings, isError, isFetching, refetch } = useQuery(userSettingsQueryOptions(userId))
+  const { data: settings, isError, refetch } = useQuery(userSettingsQueryOptions(userId))
 
   return (
     <section aria-labelledby="planner-defaults-title" className={`${panel.base} min-w-0 flex-[1_1_360px] gap-5`}>
@@ -56,7 +56,7 @@ function SettingsPanel({ userId }: { userId: string }) {
       {settings ? (
         <SettingsForm userId={userId} settings={settings} />
       ) : isError ? (
-        <LoadError message="Your settings couldn't be loaded." retrying={isFetching} onRetry={() => void refetch()} />
+        <LoadError message="Your settings couldn't be loaded." onRetry={() => void refetch()} />
       ) : (
         <p className="text-ow-muted">Loading your settings…</p>
       )}

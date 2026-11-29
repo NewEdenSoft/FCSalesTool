@@ -54,7 +54,7 @@ public sealed record PlannerInputs
     {
         var problems = new Dictionary<string, string[]>();
 
-        // Listed one by one: only these can be chosen by a user, whatever else Currency holds.
+        // Users only choose a real-money currency (ADR 0005): never PLEX, and never an enum number.
         Currency? chosen = currency switch
         {
             "EUR" => Currency.EUR,

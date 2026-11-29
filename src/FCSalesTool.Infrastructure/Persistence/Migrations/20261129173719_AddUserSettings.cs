@@ -16,7 +16,7 @@ namespace FCSalesTool.Infrastructure.Persistence.Migrations
                 columns: table => new
                 {
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
+                    Currency = table.Column<string>(type: "character varying(4)", maxLength: 4, nullable: false),
                     AccountCount = table.Column<int>(type: "integer", nullable: false),
                     Months = table.Column<int>(type: "integer", nullable: false),
                     PlexOnHand = table.Column<int>(type: "integer", nullable: false)

@@ -123,11 +123,11 @@ export function FormError({ message }: { message?: string }) {
 }
 
 /** DESIGN.md §3 Load error: what couldn't be loaded, and a button to try again. */
-export function LoadError({ message, retrying, onRetry }: { message: string; retrying: boolean; onRetry: () => void }) {
+export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-start gap-3">
       <FormError message={message} />
-      <button type="button" className={button.secondary} disabled={retrying} onClick={onRetry}>
+      <button type="button" className={button.secondary} onClick={onRetry}>
         Try again
       </button>
     </div>

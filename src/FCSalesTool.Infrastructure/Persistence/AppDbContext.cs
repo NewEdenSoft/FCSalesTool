@@ -1,4 +1,5 @@
 using FCSalesTool.Domain.Accounts;
+using FCSalesTool.Domain.Catalogue;
 using FCSalesTool.Domain.Planning;
 using FCSalesTool.Domain.Pricing;
 using FCSalesTool.Infrastructure.Identity;
@@ -13,9 +14,16 @@ namespace FCSalesTool.Infrastructure.Persistence;
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    private const int EnumNameMaxLength = 32;
+
     public DbSet<LinkedCharacter> LinkedCharacters => Set<LinkedCharacter>();
 
     public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+
+    /// <summary>The catalogue. A product loads with its contents and list prices.</summary>
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ListPrice> ListPrices => Set<ListPrice>();
 
     /// <summary>ASP.NET Core data protection keys (auth cookies, email tokens) survive restarts.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -28,8 +36,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         // Amounts get no precision, so PostgreSQL stores them unrounded (numeric).
         configurationBuilder.ComplexProperties<Money>();
 
-        // The code ("EUR"), not the enum number, so adding or reordering currencies can't change stored data.
-        configurationBuilder.Properties<Currency>().HaveConversion<string>().HaveMaxLength(3);
+        // The code ("EUR", "PLEX"), not the enum number, so adding or reordering currencies can't change stored data.
+        configurationBuilder.Properties<Currency>().HaveConversion<string>().HaveMaxLength(4);
+
+        // Names, not numbers, for the same reason.
+        configurationBuilder.Properties<Store>().HaveConversion<string>().HaveMaxLength(EnumNameMaxLength);
+        configurationBuilder.Properties<ProductKind>().HaveConversion<string>().HaveMaxLength(EnumNameMaxLength);
+        configurationBuilder.Properties<ContentType>().HaveConversion<string>().HaveMaxLength(EnumNameMaxLength);
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -65,5 +78,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             character.Property(c => c.OwnerHash).HasMaxLength(128);
             character.HasIndex(c => c.UserId);
         });
+
+        builder.Entity<Product>(product =>
+        {
+            product.Property(p => p.Id).ValueGeneratedNever();
+            product.Property(p => p.Slug).HasMaxLength(Product.SlugMaxLength);
+            product.Property(p => p.Name).HasMaxLength(Product.NameMaxLength);
+            product.HasIndex(p => p.Slug).IsUnique();
+
+            product.OwnsMany(p => p.Contents, content =>
+            {
+                content.ToTable("ProductContents");
+                content.WithOwner().HasForeignKey("ProductId");
+
+                // A key of its own: SQLite can't generate one that is part of a composite key.
+                content.Property<int>("Id");
+                content.HasKey("Id");
+            });
+
+            product.HasMany(p => p.ListPrices).WithOne().HasForeignKey(l => l.ProductId);
+
+            // Always loaded, so AddListPrice sees every price it must not overlap.
+            product.Navigation(p => p.ListPrices).AutoInclude();
+        });
+
+        // EF Core can't index a column of a complex type such as Money, so the AddProductCatalogue
+        // migration creates the index on (ProductId, Price_Currency, ValidFrom) itself.
+        builder.Entity<ListPrice>().Property(l => l.Id).ValueGeneratedNever();
     }
 }
