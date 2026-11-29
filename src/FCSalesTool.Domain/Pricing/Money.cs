@@ -1,6 +1,6 @@
 namespace FCSalesTool.Domain.Pricing;
 
-/// <summary>An amount of real money in one currency.</summary>
+/// <summary>An amount in one currency: real money, or PLEX.</summary>
 /// <remarks>
 /// Amounts keep full <see cref="decimal"/> precision: arithmetic and storage never round.
 /// Round only for display (docs/PLAN.md §2.2). Negative amounts are valid, for price differences.

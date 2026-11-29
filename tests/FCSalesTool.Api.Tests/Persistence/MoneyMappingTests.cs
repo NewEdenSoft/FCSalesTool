@@ -60,9 +60,9 @@ public sealed class MoneyMappingTests : IDisposable
         var schema = db.Database.GenerateCreateScript();
 
         Assert.Contains("\"Price_Amount\" numeric NOT NULL", schema);
-        Assert.Contains("\"Price_Currency\" character varying(3) NOT NULL", schema);
+        Assert.Contains("\"Price_Currency\" character varying(4) NOT NULL", schema); // fits "PLEX"
         Assert.Contains("\"Limit_Amount\" numeric,", schema);
-        Assert.Contains("\"Limit_Currency\" character varying(3),", schema);
+        Assert.Contains("\"Limit_Currency\" character varying(4),", schema);
     }
 
     private PricedContext CreateContext() =>
