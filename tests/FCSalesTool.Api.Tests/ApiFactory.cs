@@ -15,12 +15,14 @@ using Microsoft.Extensions.Hosting;
 
 namespace FCSalesTool.Api.Tests;
 
-/// <summary>The API with an in-memory SQLite database and a capturing email sender.</summary>
+/// <summary>The API with an in-memory SQLite database, a capturing email sender and a clock tests can fix.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
     public CapturingEmailSender Email { get; } = new();
+
+    public TestClock Clock { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -40,6 +42,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Email);
+
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
         });
     }
 

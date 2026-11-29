@@ -329,14 +329,14 @@ State rules:
 ### 9.1 Subscription Planner (`/planner/subscription`)
 
 ```
-SubscriptionPlannerPage      (reads search params → debounced usePlanQuery)
+SubscriptionPlannerPage      (reads search params → plan query; holds the input draft)
 ├── PlannerInputPanel        (accounts, months, currency, PLEX on hand)
 ├── PriceComparisonCard      (now vs list prices vs each recent sale; expected sales from v0.3)
 └── AccountPlanList          (for the selected comparison row)
     └── AccountPlanCard      (shopping list for one account, PLEX flow, also included)
 ```
 
-Flow: `PlannerInputPanel` → `onChange` → `navigate({ search })` → debounced input → `POST /api/planner/subscription` via TanStack Query → result passed down. Defaults come from `UserSettings` (or anonymous defaults); edits on the page don't save unless the user chooses to.
+Flow: `PlannerInputPanel` → `onChange` → input draft → debounced `navigate({ search })` → `POST /api/planner/subscription` via TanStack Query, keyed on the inputs → result passed down. Defaults come from `UserSettings` (or anonymous defaults); edits on the page don't save unless the user chooses to.
 
 ### 9.2 Skillpoint Planner (`/planner/skillpoints`)
 

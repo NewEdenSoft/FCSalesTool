@@ -37,6 +37,13 @@ export function AppHeader() {
           >
             Deals
           </Link>
+          <Link
+            to="/planner/subscription"
+            className={navLinkClass}
+            activeProps={{ className: 'bg-ow-raised text-ow-text' }}
+          >
+            Planner
+          </Link>
           <Link to="/" hash="how-it-works" className={navLinkClass} activeOptions={{ includeHash: true }}>
             How it works
           </Link>
