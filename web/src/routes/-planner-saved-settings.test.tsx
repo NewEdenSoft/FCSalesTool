@@ -24,8 +24,11 @@ const plan: SubscriptionPlan = {
     {
       kind: 'now',
       label: 'Now',
+      sale: null,
+      coverable: true,
       total: { amount: 391.94, currency: 'USD' },
       costPerAccountMonth: { amount: 14, currency: 'USD' },
+      differenceToNow: { amount: 0, currency: 'USD' },
       accounts: [{ accountNumber: 1, purchases: [], extraDays: 0 }],
     },
   ],

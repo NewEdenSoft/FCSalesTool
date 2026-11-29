@@ -1,4 +1,5 @@
 using FCSalesTool.Domain.Pricing;
+using FCSalesTool.Domain.Sales;
 
 namespace FCSalesTool.Application.Planning;
 
@@ -10,14 +11,27 @@ public enum ComparisonRowKind
 {
     /// <summary>Today's offers.</summary>
     Now,
+
+    /// <summary>List prices, as if no sale were running.</summary>
+    List,
+
+    /// <summary>The prices of the last sale of an event tag.</summary>
+    Sale,
 }
 
-/// <summary>The cheapest way to cover the need at one set of prices.</summary>
-public sealed record ComparisonRow(
-    ComparisonRowKind Kind,
-    string Label,
+/// <summary>The need at one set of prices.</summary>
+/// <param name="Sale">The sale whose prices these are; <c>null</c> unless <paramref name="Kind"/> is a sale.</param>
+/// <param name="Cost">What covering the need costs; <c>null</c> when the offers at these prices can't cover it.</param>
+public sealed record ComparisonRow(ComparisonRowKind Kind, string Label, Sale? Sale, RowCost? Cost);
+
+/// <summary>The cheapest way to cover the need at one row's prices.</summary>
+/// <param name="DifferenceToNow">
+/// <paramref name="Total"/> minus the total of the "now" row: negative when these prices cost less.
+/// </param>
+public sealed record RowCost(
     Money Total,
     Money CostPerAccountMonth,
+    Money DifferenceToNow,
     IReadOnlyList<AccountPlan> Accounts);
 
 /// <summary>One account's shopping list.</summary>

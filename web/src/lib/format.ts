@@ -5,22 +5,35 @@ export const MISSING = '—'
 export const CURRENCIES = ['USD', 'EUR'] as const
 export type Currency = (typeof CURRENCIES)[number]
 
-const moneyFormatters = new Map<Currency, Intl.NumberFormat>()
+const moneyFormatters = new Map<string, Intl.NumberFormat>()
 
-/** Currency symbol + 2 decimals: `$8.58`, `€8.58`. */
-export function formatMoney(amount: number | null | undefined, currency: Currency): string {
-  if (amount == null || !Number.isFinite(amount)) return MISSING
-  let formatter = moneyFormatters.get(currency)
+function moneyFormatter(currency: Currency, signDisplay: 'auto' | 'exceptZero'): Intl.NumberFormat {
+  const key = `${currency} ${signDisplay}`
+  let formatter = moneyFormatters.get(key)
   if (!formatter) {
     formatter = new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
+      signDisplay,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
-    moneyFormatters.set(currency, formatter)
+    moneyFormatters.set(key, formatter)
   }
-  return formatter.format(amount)
+  return formatter
+}
+
+/** Currency symbol + 2 decimals: `$8.58`, `€8.58`. */
+export function formatMoney(amount: number | null | undefined, currency: Currency): string {
+  if (amount == null || !Number.isFinite(amount)) return MISSING
+  return moneyFormatter(currency, 'auto').format(amount)
+}
+
+/** A difference between two prices: `+$8.58`, `−$8.58`, and `$0.00` when it rounds to nothing. */
+export function formatMoneyDifference(amount: number | null | undefined, currency: Currency): string {
+  if (amount == null || !Number.isFinite(amount)) return MISSING
+  // A true minus sign, which is as wide as the plus and doesn't break the line.
+  return moneyFormatter(currency, 'exceptZero').format(amount).replace('-', '−')
 }
 
 const integerFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
@@ -64,7 +77,17 @@ export function formatEndsAt(endsAt: string | Date | null): string {
 export function formatDateTime(moment: string): string {
   const date = new Date(moment)
   if (Number.isNaN(date.getTime())) return MISSING
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${utcTime(date)}`
+  return `${utcDate(date)}, ${utcTime(date)}`
+}
+
+/** The UTC date of a moment, with its year: `26 Nov 2025`. The text around it has to say that it is UTC. */
+export function formatUtcDate(moment: string): string {
+  const date = new Date(moment)
+  return Number.isNaN(date.getTime()) ? MISSING : utcDate(date)
+}
+
+function utcDate(date: Date): string {
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
 
 function utcTime(date: Date): string {

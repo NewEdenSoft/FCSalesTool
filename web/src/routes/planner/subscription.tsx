@@ -54,7 +54,7 @@ function SubscriptionPlannerPage() {
         <p className={`${eyebrow} text-ow-plex`}>Planner</p>
         <h1 className="text-h1 font-bold">Subscription Planner</h1>
         <p className="max-w-[60ch] text-body-lg text-ow-muted">
-          What covering your accounts on Omega costs at today’s prices.
+          What covering your accounts on Omega costs today, at list prices and at the prices of recent sales.
         </p>
       </header>
       <div className="flex flex-wrap items-start gap-8">

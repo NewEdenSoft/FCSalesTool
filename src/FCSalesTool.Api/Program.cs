@@ -13,6 +13,10 @@ builder.AddServiceDefaults();
 builder.AddInfrastructure();
 builder.AddAppAuth();
 builder.Services.AddScoped<AccountMailer>();
+builder.Services.AddOptions<PlannerOptions>()
+    .BindConfiguration(PlannerOptions.Section)
+    .Validate(o => o.LookbackMonths is >= 1 and <= 1200, "Planner:LookbackMonths must be from 1 to 1200.")
+    .ValidateOnStart();
 builder.Services.AddProblemDetails();
 
 // An unreadable request body is a 400 ProblemDetails everywhere. Without this, Development throws

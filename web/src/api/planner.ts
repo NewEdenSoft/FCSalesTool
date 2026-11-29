@@ -29,14 +29,49 @@ export interface AccountPlan {
   extraDays: number
 }
 
-/** The cheapest way to cover the need at one set of prices. */
-export interface ComparisonRow {
-  kind: 'now'
+/** The sale a comparison row takes its prices from. */
+export interface RowSale {
+  id: string
+  title: string
+  startsAt: string
+  /** `null` only while the sale is live and no end is known. */
+  endsAt: string | null
+  startIsApproximate: boolean
+  endIsApproximate: boolean
+}
+
+interface RowPrices {
+  /** Which set of prices the row is at: today's, list prices, or those of a sale. */
+  kind: 'now' | 'list' | 'sale'
+  /** The row's name; of a sale row, its event tag. */
   label: string
+  /** `null` unless `kind` is a sale. */
+  sale: RowSale | null
+}
+
+/** The cheapest way to cover the need at one set of prices. */
+export interface CoveredRow extends RowPrices {
+  coverable: true
   total: Money
   costPerAccountMonth: Money
+  /** `total` minus the total of the "now" row: negative when these prices cost less. */
+  differenceToNow: Money
   accounts: AccountPlan[]
 }
+
+/** A set of prices that can't cover the need. */
+export interface UncoveredRow extends RowPrices {
+  coverable: false
+  total: null
+  costPerAccountMonth: null
+  differenceToNow: null
+  accounts: []
+}
+
+export type ComparisonRow = CoveredRow | UncoveredRow
+
+/** Tells the rows of a plan apart, and finds the same row again in the plan for other inputs. */
+export const rowKey = (row: ComparisonRow) => row.sale?.id ?? row.kind
 
 export interface SubscriptionPlan {
   rows: ComparisonRow[]

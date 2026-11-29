@@ -24,6 +24,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public TestClock Clock { get; } = new();
 
+    /// <summary>App settings of a test's own; they only count when set before the first request or scope.</summary>
+    public Dictionary<string, string> Settings { get; } = [];
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
@@ -33,6 +36,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth:RateLimitPerMinute", "100000");
         builder.UseSetting("Auth:Eve:ClientId", "");
         builder.UseSetting("Auth:Eve:ClientSecret", "");
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
 
         builder.ConfigureTestServices(services =>
         {

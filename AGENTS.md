@@ -68,6 +68,7 @@ API settings (`src/FCSalesTool.Api/appsettings.json` shows the shape and default
 | `Auth__Eve__ClientSecret` | with ClientId | parameter `eve-client-secret` (secret) | |
 | `Auth__Eve__Scopes` | no | parameter `eve-scopes` | Space-separated; empty = auth only |
 | `Auth__RateLimitPerMinute` | no | default `20` | Per IP, anonymous auth endpoints |
+| `Planner__LookbackMonths` | no | default `24` | `1`–`1200`; how far back a sale can have started to get a comparison row |
 | `Email__FromAddress` / `Email__FromName` | no | parameters `email-from-address` / `email-from-name` | |
 | `Email__Smtp__Host` | outside Development | Mailpit | Unset in Development → emails are logged |
 | `Email__Smtp__Port` | no | Mailpit | default `587` |
