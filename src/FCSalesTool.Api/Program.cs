@@ -1,6 +1,7 @@
 using FCSalesTool.Api.Account;
 using FCSalesTool.Api.Auth;
 using FCSalesTool.Api.Common;
+using FCSalesTool.Api.Planning;
 using FCSalesTool.Api.Settings;
 using FCSalesTool.Infrastructure;
 using FCSalesTool.Infrastructure.Persistence;
@@ -53,6 +54,7 @@ api.MapGet("/status", () => TypedResults.Ok(new StatusResponse("ok")))
 
 api.MapAccountEndpoints();
 api.MapSettingsEndpoints();
+api.MapPlannerEndpoints();
 app.MapAuthEndpoints();
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDevelopment()))

@@ -19,6 +19,9 @@ public sealed record PlannerInputs
     /// <summary>Far above any real need; it keeps PLEX sums well inside <see cref="int"/>.</summary>
     public const int MaxPlexOnHand = 1_000_000_000;
 
+    /// <summary>How many days of Omega one month stands for (docs/PLAN.md §5.1).</summary>
+    public const int DaysPerMonth = 30;
+
     private PlannerInputs(Currency currency, int accountCount, int months, int plexOnHand)
     {
         Currency = currency;
@@ -38,6 +41,9 @@ public sealed record PlannerInputs
     public int Months { get; }
 
     public int PlexOnHand { get; }
+
+    /// <summary><see cref="Months"/> as days of Omega, still per account.</summary>
+    public int RequiredDays => Months * DaysPerMonth;
 
     /// <summary>
     /// Checks unvalidated input. All values are required, and the numbers must be whole.

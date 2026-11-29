@@ -9,6 +9,9 @@ export interface PlannerInputs {
   plexOnHand: number
 }
 
+/** The built-in inputs of anyone who hasn't saved their own; the API has the same ones. */
+export const DEFAULT_PLANNER_INPUTS: PlannerInputs = { currency: 'USD', accountCount: 1, months: 12, plexOnHand: 0 }
+
 /** The bounds the API enforces (docs/PLAN.md §5.1). */
 export const PLANNER_BOUNDS = {
   accountCount: { min: 1, max: 50 },
