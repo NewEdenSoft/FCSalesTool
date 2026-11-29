@@ -97,7 +97,7 @@ Class names below are suggestions (BEM-ish, `ow-` prefix). Match the structure a
 ### App header
 - Full-width, bottom border `--ow-border`. Inner row max 1200 px, padding 16/24, `flex-wrap`, space-between.
 - Left: logo (hexagon outline + circle, 28 px, amber stroke 2 px) + wordmark "OmegaWatch" Space Grotesk 700 20 px.
-- Center: nav links, 10/14 padding, radius 8, Inter 500. Inactive `--ow-text-muted`; active has `--ow-surface-raised` background, `--ow-text`, and `aria-current="page"`.
+- Center: nav links, 10/14 padding, radius 8, Inter 500. Inactive `--ow-text-muted`; active has `--ow-surface-raised` background, `--ow-text`, and `aria-current="page"`. Links to signed-in pages (Settings) appear only when signed in, after the public ones.
 - Right: currency `<select>` (44 px tall, labelled) + primary button "Get deal alerts" + **account chip** (see below).
 - Under 768 px: nav wraps under the logo row; no hamburger needed until there are more than 5 links.
 
@@ -145,12 +145,18 @@ Mono `num-lg` value above a 13 px muted label. Used in a wrapping row with gap 2
 - Label above, Inter 600 15 px. Optional marker in muted 400.
 - Input: height 44, padding 0 12, bg `--ow-bg`, 1 px `--ow-border`, radius 8, text `--ow-text`, placeholder `--ow-text-muted`.
 - Helper text under: caption, muted. Error: caption in `--ow-danger`, input border `--ow-danger`, linked via `aria-describedby`.
+- **Select**: a native `<select>` with the same label, size, colors, helper and error as the input.
+- **Number input**: `type="number"` with `inputmode="numeric"`, value in mono (`num`). State the allowed range in the helper text. For values typed directly or with a wide range; use the stepper for small adjustments.
 - **Checkbox card**: whole row is the `<label>`, padding 12/14, bg `--ow-bg`, border, radius 8; 20 px checkbox with amber `accent-color`; title 500 + muted description.
 - **Range slider**: full width, amber `accent-color`, 44 px hit area; current value shown top-right of the label row in amber mono; tick labels under it in muted mono 12 px.
 - **Stepper**: icon button − / value in mono 22 px / icon button +.
 
 ### Status / confirmation
-Panel with 1 px `--ow-plex` border, `role="status"`, h3 + muted body + secondary button.
+Panel with 1 px `--ow-plex` border, `role="status"`, h3 + muted body + secondary button (optional).
+- After saving a form that stays on screen, it sits below the submit button and goes away at the next edit.
+
+### Load error
+For content a panel couldn't fetch: in the panel, in place of the content, a `role="alert"` line in `--ow-danger` 14 px saying what couldn't be loaded, then a secondary "Try again" button. While loading, the same spot holds one muted sentence ("Loading your settings…").
 
 ### Avatar
 - Round (50%), 32 px in lists and the header, 64 px on the account page. 1 px `--ow-border`, `--ow-surface-raised` behind.
@@ -190,7 +196,7 @@ Every page = App header → `<main>` (max 1200, padding 48–56 / 24 / 80, flex 
 
 1. **Hero + highlight** (home): row with `flex-wrap`; text column `flex: 999 1 520px` (eyebrow in cyan, display headline, body-lg intro, stats row) and highlight card `flex: 1 1 380px`.
 2. **Filter + table** (any list of offers): section header row (h2 left, segmented controls right, wraps) → table panel → footnote.
-3. **Sidebar form + results** (calculator, settings, account): inputs panel `flex: 1 1 360px`, results column `flex: 999 1 560px` with highlight card first, then supporting panels. Stacks on phones with inputs first.
+3. **Sidebar form + results** (calculator, settings, account): inputs panel `flex: 1 1 360px`, results column `flex: 999 1 560px` with highlight card first, then supporting panels. Stacks on phones with inputs first. A page with no result figure (settings) has no highlight card, only supporting panels.
 4. **Form + aside** (alerts, sign-in, sign-up, password reset): page header (eyebrow + h1 + optional intro), then form panel `flex: 999 1 560px`, aside panel `flex: 1 1 340px`.
 5. **Explainer grid**: h2 spanning all columns, then `grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))` of step cards.
 
