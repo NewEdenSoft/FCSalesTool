@@ -1,13 +1,28 @@
 using FCSalesTool.Api.Common;
 using FCSalesTool.Application.Planning;
+using FCSalesTool.Domain.Catalogue;
 
 namespace FCSalesTool.Api.Planning;
 
 /// <param name="Rows">The comparison: the same need priced at one or more sets of prices.</param>
-public sealed record SubscriptionPlanResponse(IReadOnlyList<ComparisonRowResponse> Rows)
+/// <param name="StoreChecks">The latest store check of every store, which says how fresh its prices are.</param>
+public sealed record SubscriptionPlanResponse(
+    IReadOnlyList<ComparisonRowResponse> Rows,
+    IReadOnlyList<StoreCheckResponse> StoreChecks)
 {
-    internal static SubscriptionPlanResponse From(SubscriptionComparison comparison) =>
-        new(comparison.Rows.Select(ComparisonRowResponse.From).ToList());
+    internal static SubscriptionPlanResponse From(
+        SubscriptionComparison comparison, IReadOnlyDictionary<Store, DateTimeOffset?> latestChecks) => new(
+        comparison.Rows.Select(ComparisonRowResponse.From).ToList(),
+        latestChecks.OrderBy(check => check.Key).Select(check => StoreCheckResponse.From(check.Key, check.Value))
+            .ToList());
+}
+
+/// <param name="Store">"AccountStore" or "NewEdenStore".</param>
+/// <param name="CheckedAt">When the store's prices were last confirmed, in UTC; <c>null</c> if never.</param>
+public sealed record StoreCheckResponse(string Store, DateTimeOffset? CheckedAt)
+{
+    internal static StoreCheckResponse From(Store store, DateTimeOffset? checkedAt) =>
+        new(store.ToString(), checkedAt);
 }
 
 /// <param name="Kind">Which set of prices the row is at: "now".</param>

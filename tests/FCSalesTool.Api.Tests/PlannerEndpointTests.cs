@@ -388,6 +388,45 @@ public sealed class PlannerEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task The_plan_says_when_each_store_was_last_checked()
+    {
+        // Seeded out of order, so the order of the database can't be what decides.
+        await Seed(
+            Subscription("omega-1-month", "Omega 1 month", days: 30, usd: 20m),
+            new StoreCheck(Store.AccountStore, Utc("2026-06-01T09:00:00Z")),
+            new StoreCheck(Store.AccountStore, Utc("2026-06-14T18:30:00Z")),
+            new StoreCheck(Store.AccountStore, Utc("2026-05-20T09:00:00Z")),
+            new StoreCheck(Store.NewEdenStore, Utc("2026-06-10T07:00:00+02:00")),
+            new StoreCheck(Store.NewEdenStore, Utc("2026-04-01T00:00:00Z")));
+
+        var plan = await Plan(accountCount: 1, months: 1);
+
+        Assert.Equal(
+            [
+                new StoreCheckJson("AccountStore", Utc("2026-06-14T18:30:00Z")),
+                new StoreCheckJson("NewEdenStore", Utc("2026-06-10T05:00:00Z")),
+            ],
+            plan.StoreChecks);
+    }
+
+    [Fact]
+    public async Task A_store_that_was_never_checked_has_no_check_time()
+    {
+        await Seed(
+            Subscription("omega-1-month", "Omega 1 month", days: 30, usd: 20m),
+            new StoreCheck(Store.NewEdenStore, Utc("2026-06-10T05:00:00Z")));
+
+        var plan = await Plan(accountCount: 1, months: 1);
+
+        Assert.Equal(
+            [
+                new StoreCheckJson("AccountStore", null),
+                new StoreCheckJson("NewEdenStore", Utc("2026-06-10T05:00:00Z")),
+            ],
+            plan.StoreChecks);
+    }
+
+    [Fact]
     public async Task A_request_without_the_CSRF_header_is_refused()
     {
         await Seed(Subscription("omega-1-month", "Omega 1 month", days: 30, usd: 20m));
@@ -461,7 +500,9 @@ public sealed class PlannerEndpointTests : IDisposable
     }
 
     // The JSON shape the API promises, independent of its own DTOs.
-    private sealed record PlanJson(RowJson[] Rows);
+    private sealed record PlanJson(RowJson[] Rows, StoreCheckJson[] StoreChecks);
+
+    private sealed record StoreCheckJson(string Store, DateTimeOffset? CheckedAt);
 
     private sealed record RowJson(
         string Kind, string Label, MoneyJson Total, MoneyJson CostPerAccountMonth, AccountJson[] Accounts);
