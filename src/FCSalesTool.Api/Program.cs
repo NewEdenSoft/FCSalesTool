@@ -1,6 +1,8 @@
 using FCSalesTool.Api.Account;
 using FCSalesTool.Api.Auth;
 using FCSalesTool.Api.Common;
+using FCSalesTool.Api.Planning;
+using FCSalesTool.Api.Settings;
 using FCSalesTool.Infrastructure;
 using FCSalesTool.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +13,15 @@ builder.AddServiceDefaults();
 builder.AddInfrastructure();
 builder.AddAppAuth();
 builder.Services.AddScoped<AccountMailer>();
+builder.Services.AddOptions<PlannerOptions>()
+    .BindConfiguration(PlannerOptions.Section)
+    .Validate(o => o.LookbackMonths is >= 1 and <= 1200, "Planner:LookbackMonths must be from 1 to 1200.")
+    .ValidateOnStart();
 builder.Services.AddProblemDetails();
+
+// An unreadable request body is a 400 ProblemDetails everywhere. Without this, Development throws
+// instead, and the exception handler turns that into a 500.
+builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
 
 // OpenAPI document; the frontend's TypeScript client is generated from it.
 builder.Services.AddOpenApi();
@@ -47,6 +57,8 @@ api.MapGet("/status", () => TypedResults.Ok(new StatusResponse("ok")))
     .WithName("GetStatus");
 
 api.MapAccountEndpoints();
+api.MapSettingsEndpoints();
+api.MapPlannerEndpoints();
 app.MapAuthEndpoints();
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDevelopment()))

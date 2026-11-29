@@ -5,7 +5,8 @@ export interface MockResponse {
   body?: unknown
 }
 
-type Handler = MockResponse | ((init: RequestInit | undefined) => MockResponse)
+// A handler may answer later, to test what shows while a request is running.
+type Handler = MockResponse | ((init: RequestInit | undefined) => MockResponse | Promise<MockResponse>)
 
 /**
  * Stubs `fetch` for API calls. Keys are `"METHOD /path"` (query string ignored).
@@ -17,7 +18,7 @@ export function mockApi(handlers: Record<string, Handler> = {}) {
     const url = new URL(typeof input === 'string' ? input : input.toString(), 'http://localhost')
     const key = `${init?.method ?? 'GET'} ${url.pathname}`
     const handler = handlers[key] ?? defaults[key] ?? { status: 404 }
-    const { status = 200, body } = typeof handler === 'function' ? handler(init) : handler
+    const { status = 200, body } = typeof handler === 'function' ? await handler(init) : handler
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { 'Content-Type': 'application/json' },

@@ -39,7 +39,7 @@ The site shows facts and leaves the choice to the buyer: it never says "buy now"
 | Frontend | **React 19 + TypeScript** SPA (Vite), **Tailwind CSS v4**, **TanStack Router**, **TanStack Query** (see 2.1) |
 | Backend | **.NET 10**, ASP.NET Core **Web API** (minimal APIs, OpenAPI) |
 | Persistence | EF Core; **PostgreSQL** (also in local dev, via Aspire); API tests use in-memory SQLite |
-| Currencies | **EUR and USD**; every price stored as `(amount, currency)` |
+| Currencies | **EUR and USD**, plus PLEX for the New Eden Store (ADR 0005); every price stored as `(amount, currency)` |
 | Offers | Derived from list prices and sales, not stored (ADR 0001) |
 
 ### 2.1 Frontend architecture
@@ -60,13 +60,13 @@ The site shows facts and leaves the choice to the buyer: it never says "buy now"
 CCP currently charges the same amount regardless of currency (e.g. 14.95 USD = 14.95 EUR). We still store each price per currency so that a regional price change later is a data change, not a schema change.
 
 - The admin entry form takes one amount and **pre-fills it for both currencies**; either can be overridden.
-- Users choose their currency in settings; planners and comparisons use only prices in that currency.
-- `Currency` is an enum/lookup (`EUR`, `USD`), so adding one later is trivial.
+- Users choose their currency, EUR or USD, in settings; planners and comparisons use only **Account store** prices in that currency.
+- `Currency` is an enum/lookup (`EUR`, `USD`, `PLEX`), so adding one later is trivial.
 - **Rounding:** store full precision, round only for display.
   - Arithmetic, comparisons, the database (`numeric`, no fixed scale) and API responses all use the unrounded amount.
   - The UI rounds to 2 decimals, half away from zero, as the last step.
   - Totals and differences are computed from unrounded amounts, so a displayed total can differ by 0.01 from the sum of the displayed parts.
-- **New Eden Store** prices are in PLEX, not in a currency. How a PLEX price is represented (a `PLEX` value of `Currency`, or a separate amount type) is decided in #18.
+- **New Eden Store** prices are `Money` in the `PLEX` currency, in whole PLEX (ADR 0005). A product's store fixes which currencies its prices may use: EUR or USD in the Account store, PLEX in the New Eden Store.
 
 ---
 
@@ -77,11 +77,11 @@ CCP currently charges the same amount regardless of currency (e.g. 14.95 USD = 1
 | Entity | Purpose | Key fields |
 |---|---|---|
 | **Product** | Something sold in one **Store** | `Id`, `Slug`, `Name`, `Store` (AccountStore, NewEdenStore), `Kind` (OmegaSub, PlexPack, Bundle, SkillPointPack, StarterPack, Other), `IsActive`, `PurchaseLimitPerAccount?` (starter packs are one per account). Contents are fixed: a pack whose contents change is a new product. A pack sold in both stores is two products. |
-| **ProductContent** | What a product contains (a bundle has several rows) | `ProductId`, `ContentType` (OmegaDays, Plex, SkillPoints, Mct, SkillExtractor, Accelerator, Cosmetic, Other), `Quantity`; accelerators also store attribute bonus and duration so their SP can be derived (see 3.3) |
-| **ListPrice** | Regular (non-sale) price, valid over a date range | `ProductId`, price (per currency in the Account store, in PLEX in the New Eden Store), `ValidFrom`, `ValidTo?`. Optional: a product sold only during a sale has none. |
+| **ProductContent** | What a product contains (a bundle has several rows) | `ProductId`, `ContentType` (OmegaDays, Plex, SkillPoints, Mct, SkillExtractor, Accelerator, Cosmetic, Other), `Quantity`; accelerators also store attribute bonus and duration in hours so their SP can be derived (see 3.3) |
+| **ListPrice** | Regular (non-sale) price, valid over a date range | `ProductId`, price (per currency in the Account store, in PLEX in the New Eden Store), `ValidFrom`, `ValidTo?`: whole dates, both included. A product's ranges in one currency don't overlap. Optional: a product sold only during a sale has none. |
 | **Sale** | A discount event as CCP announces it | `Id`, `Title`, `StartsAt`, `EndsAt?`, `StartIsApproximate`, `EndIsApproximate`, `EventTagId?`, `SourceUrl?`, `Notes`, `Screenshot?` (deferred to phase 5). One start and one end; discounts ending on different dates are separate sales. `EndsAt` may be empty only while the sale is live; a finished sale has an end date, possibly approximate. Recorded whenever CCP calls it a sale, whether or not it is cheaper. |
 | **SaleItem** | One product and its price within a sale | `SaleId`, `ProductId`, price (per currency or in PLEX), `BonusContent?` (extras added for the sale, e.g. +10% PLEX or skins) |
-| **EventTag** | Recurring occasion sales are grouped by | `Name`, `TypicalMonth?`. Managed by admins, seeded with BlackFriday, Christmas, Anniversary, Summer, Fanfest, Other. |
+| **EventTag** | Recurring occasion sales are grouped by | `Name`, `TypicalMonth?`. Managed by admins, seeded with Black Friday, Christmas, Anniversary, Summer, Fanfest, Other. |
 | **StoreCheck** | An admin's confirmation that every price recorded for a store was correct at a time | `Store`, `CheckedAt`, `CheckedBy?`. Each backfilled sheet tab is one store check. Offers show the time of their store's latest check as "last checked". |
 | **MarketPrice** | ISK price snapshot (PLEX, extractors, injectors, Hypercore) | `TypeId`, `Date`, `BuyPrice`, `SellPrice`, `Volume?`, `Source` (Esi, Manual; backfilled values are Manual) |
 | **User** (`AppUser`) | Local account (Identity) | `Id`, `DisplayName`, `Email?`, `EmailConfirmed`, `PasswordHash?`, `AvatarCharacterId?`, `CreatedAt` |
@@ -168,11 +168,11 @@ The planner answers "what would covering N accounts for M months cost at today's
 
 - Number of accounts (1–50)
 - Months of Omega per account (1–36 whole months, the same for every account)
-- Currency
-- PLEX already on hand
+- Currency (EUR or USD)
+- PLEX already on hand (0–1,000,000,000 whole PLEX)
 - Optional maximum one-time spend (budget mode, after v0.2)
 
-Inputs outside these bounds are rejected with `ProblemDetails`. A month is 30 days: `requiredDays = months × 30`.
+Inputs outside these bounds are rejected with `ProblemDetails`. A month is 30 days: `requiredDays = months × 30`. Without saved settings, the built-in defaults are USD, 1 account, 12 months and no PLEX on hand.
 
 ### 5.2 Comparison (the main result)
 
@@ -182,6 +182,8 @@ The same need priced several ways, side by side:
 - **At list prices**: as if no sale were running.
 - **At each recent sale's prices**: the last sale of each event tag within the lookback ("if last Black Friday's prices come back").
 - **Expected sales** (phase 3): when each of those sales happened in past years.
+
+A sale row is priced as that sale started: its sale items, and for every other product the list price of that day. No other sale counts, even one that ran at the same time. A sale that hasn't started gives no row; of sales of one event tag that started together, the one ending last counts. A list or sale row whose prices can't cover the need stays in the comparison without figures; only an uncoverable "now" is an error. The lookback is configurable (`Planner:LookbackMonths`, default 24).
 
 Example: *"Covering 3 accounts for 12 months: $432 now. At last Black Friday's prices: $315 (−$117)."* Each figure is a fact; the site gives no advice.
 
@@ -264,7 +266,7 @@ Large skill injectors yield fewer SP the more SP the character has (diminishing-
 - **Email + password:** register → confirmation email → sign in (`RequireConfirmedEmail`). Passwords: min 10 characters, no composition rules; lockout after 5 failures for 15 min. Forgot/reset password by email (a reset also confirms the address). Register / forgot / resend never reveal whether an email has an account; registering an existing address emails its owner instead.
 - **EVE SSO:** OAuth handler (`/auth/eve/login`, callback `/auth/eve/callback`). The access token (JWT) is validated against the SSO's JWKS (issuer, both audiences, lifetime) and then discarded. The first sign-in with an unknown character creates an account; later sign-ins find it via `LinkedCharacter`. A signed-in user links more characters with `/auth/eve/link`. A character belongs to one account; if its `owner` hash changes (character transferred), it is detached from the old account.
 - **Account safety:** a character can't be unlinked if it is the account's only way to sign in (no password + confirmed email). Email changes take effect only after the new address is confirmed.
-- **Endpoints:** `/api/auth/{register,login,logout,confirm-email,confirm-email-change,resend-confirmation,forgot-password,reset-password,providers}`; `/api/me` (GET, PATCH display name), `/api/me/avatar`, `/api/me/characters/{id}` (DELETE), `/api/me/password`, `/api/me/email`. Anonymous auth endpoints are rate-limited per IP.
+- **Endpoints:** `/api/auth/{register,login,logout,confirm-email,confirm-email-change,resend-confirmation,forgot-password,reset-password,providers}`; `/api/me` (GET, PATCH display name), `/api/me/avatar`, `/api/me/characters/{id}` (DELETE), `/api/me/password`, `/api/me/email`, `/api/me/settings` (GET, PUT: saved planner inputs, edited on `/settings`). Anonymous auth endpoints are rate-limited per IP.
 - **BFF pattern:** the server does the whole OAuth flow; no tokens in the browser. Unauthenticated API calls return **401, not a redirect**.
 - **CSRF:** SameSite=Lax cookies + a required `X-Requested-With` header on state-changing `/api` and `/auth` requests.
 - **Email links** use `App:PublicBaseUrl` (required outside Development, so a forged `Host` header can't redirect reset links). Dev mail goes to a Mailpit container.
@@ -304,7 +306,7 @@ Frontend tests: **Vitest + React Testing Library** for components, with `fetch` 
 - **Money:** a `Money(decimal Amount, Currency Currency)` value object (EF Core complex type); arithmetic across currencies throws.
 - **DbContext:** the normal scoped-per-request `DbContext` (fine for a Web API). Background jobs create their own scope.
 - **API style:** minimal API endpoint groups (`/api/sales`, `/api/products`, `/api/planner/...`, `/api/admin/...`), DTOs separate from entities, `ProblemDetails` for errors, OpenAPI document generated at build for the TypeScript client. The offer record in DESIGN.md §5 is an API shape, not a table.
-- **Indexes:** `Sale(StartsAt, EndsAt)`, `SaleItem(ProductId)`, `ListPrice(ProductId, ValidFrom)`, `StoreCheck(Store, CheckedAt)`, `MarketPrice(TypeId, Date)`: these back the "offer on date" and history queries.
+- **Indexes:** `Sale(StartsAt, EndsAt)`, `SaleItem(ProductId)`, `ListPrice(ProductId, Currency, ValidFrom)`, `StoreCheck(Store, CheckedAt)`, `MarketPrice(TypeId, Date)`: these back the "offer on date" and history queries.
 - **Time:** inject `TimeProvider` everywhere "now" matters (offers, price history, expected sales). No `DateTime.UtcNow` in domain/application code, so planner and history tests are deterministic.
 - **Planners, price history and expected sales are pure services** in `Application` (inputs in, result out, no DB access inside the algorithm). This is where most tests go.
 - **Project conventions:** an `AGENTS.md` at the repo root covering both halves (API conventions, frontend folder layout, how to regenerate the API client, how to run dev).
@@ -329,14 +331,14 @@ State rules:
 ### 9.1 Subscription Planner (`/planner/subscription`)
 
 ```
-SubscriptionPlannerPage      (reads search params → debounced usePlanQuery)
+SubscriptionPlannerPage      (reads search params → plan query; holds the input draft)
 ├── PlannerInputPanel        (accounts, months, currency, PLEX on hand)
 ├── PriceComparisonCard      (now vs list prices vs each recent sale; expected sales from v0.3)
 └── AccountPlanList          (for the selected comparison row)
     └── AccountPlanCard      (shopping list for one account, PLEX flow, also included)
 ```
 
-Flow: `PlannerInputPanel` → `onChange` → `navigate({ search })` → debounced input → `POST /api/planner/subscription` via TanStack Query → result passed down. Defaults come from `UserSettings` (or anonymous defaults); edits on the page don't save unless the user chooses to.
+Flow: `PlannerInputPanel` → `onChange` → input draft → debounced `navigate({ search })` → `POST /api/planner/subscription` via TanStack Query, keyed on the inputs → result passed down. Defaults come from `UserSettings` (or anonymous defaults); edits on the page don't save unless the user chooses to.
 
 ### 9.2 Skillpoint Planner (`/planner/skillpoints`)
 
@@ -412,7 +414,7 @@ Phases 3–5 and launch are single parent issues for now; they are broken down w
 6. ~~**.NET test framework**~~: resolved: xUnit v3 on Microsoft.Testing.Platform.
 7. **Frontend extras**: component primitives (shadcn/ui on Tailwind v4, or hand-rolled), forms (TanStack Form fits the stack; React Hook Form is the alternative), charts (Recharts or similar). Package manager: pnpm.
 8. ~~**Third-party retailer discount**~~: resolved: not modelled; the site doesn't sell or promote products.
-9. **PLEX prices**: how a New Eden Store price is represented next to `Money`. → #18
+9. ~~**PLEX prices**~~: resolved: `Money` with a `PLEX` value of `Currency` (§2.2, ADR 0005).
 10. **SP packs with Omega or PLEX**: how the Skillpoint Planner values those contents. → #50
 11. ~~**Solver**~~: resolved: hand-written exact solver (§5.3, ADR 0004).
 

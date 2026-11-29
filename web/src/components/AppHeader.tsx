@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { meQueryOptions } from '../api/auth'
 import { SITE_NAME } from '../config/site'
 import { AccountNav } from './AccountNav'
 import { CurrencySelect } from './CurrencySelect'
@@ -13,6 +15,8 @@ const navLinkClass =
  * "Get deal alerts" button joins once alerts exist (no dead links).
  */
 export function AppHeader() {
+  const { data: me } = useQuery(meQueryOptions())
+
   return (
     <header className="border-b border-ow-border">
       <div className={`${container} flex flex-wrap items-center justify-between gap-4 py-4`}>
@@ -33,9 +37,21 @@ export function AppHeader() {
           >
             Deals
           </Link>
+          <Link
+            to="/planner/subscription"
+            className={navLinkClass}
+            activeProps={{ className: 'bg-ow-raised text-ow-text' }}
+          >
+            Planner
+          </Link>
           <Link to="/" hash="how-it-works" className={navLinkClass} activeOptions={{ includeHash: true }}>
             How it works
           </Link>
+          {me && (
+            <Link to="/settings" className={navLinkClass} activeProps={{ className: 'bg-ow-raised text-ow-text' }}>
+              Settings
+            </Link>
+          )}
         </nav>
 
         <div className="flex flex-wrap items-center gap-4">
